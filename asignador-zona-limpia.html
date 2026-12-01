@@ -525,6 +525,7 @@
       <p class="source-status" id="estado-base" role="status" hidden></p>
       <p class="source-status" id="estado-planilla" role="status" hidden></p>
       <p class="source-status" id="estado-recursos" role="status" hidden></p>
+      <p class="source-status" id="estado-circuitos" role="status" hidden></p>
       <button type="button" id="reintentar-planilla" hidden>Reintentar carga de tablas</button>
       <div class="turnos" id="tablas"></div>
     </div>
@@ -571,6 +572,7 @@
       const leyendaAtencion = document.getElementById('leyenda-atencion');
       const estadoPlanilla = document.getElementById('estado-planilla');
       const estadoRecursos = document.getElementById('estado-recursos');
+      const estadoCircuitos = document.getElementById('estado-circuitos');
       const reintentar = document.getElementById('reintentar-planilla');
       const tablas = document.getElementById('tablas');
       const dialogo = document.getElementById('editar-fila');
@@ -589,16 +591,10 @@
       const totalesReferencia = new Map();
       const totalesDeclarados = new Map();
       const municipiosCircuito = new Map();
-      const filasIniciales = turnos.flatMap(({ filas }, turno) => {
-        const claveCamion = fila => fila.municipio + '/' + fila.camion;
-        const ordenCamiones = [...new Set(filas.map(claveCamion))];
-        return [...filas].sort((a, b) => a.municipio.localeCompare(b.municipio, 'es-UY')
-          || ordenCamiones.indexOf(claveCamion(a)) - ordenCamiones.indexOf(claveCamion(b))).map(fila => ({
-          turno, municipio: fila.municipio, camion: fila.camion, circuito: fila.circuito,
-          desde: fila.cantidad.includes('–') ? fila.desde : null,
-          hasta: fila.cantidad.includes('–') ? fila.hasta : null
-        }));
-      });
+      // 01/12/2026: cambió toda la planificación. La planilla de referencia (planilla-zona-limpia.js) ya no se
+      // muestra como filas: sin planilla guardada, los tres turnos arrancan vacíos y se cargan con "Agregar fila".
+      // Se sigue usando solo como catálogo de circuitos y municipios.
+      const filasIniciales = [];
       for (const { filas } of turnos) {
         for (const { circuito, municipio, cantidad, hasta } of filas) {
           municipiosCircuito.set(circuito, municipio);
@@ -901,7 +897,29 @@
           tablas.append(seccion);
           paneles.push({ seccion, celdas });
         });
+        avisarCircuitosSinTurno();
         mostrarPendientes();
+      }
+
+      // Aviso de arriba (01/12): circuitos del inventario (con municipio) que no están en ninguno de los tres turnos.
+      // Un circuito con un tramo en algún turno cuenta como cargado.
+      function avisarCircuitosSinTurno() {
+        if (revision == null || !inventario.size) { estadoCircuitos.hidden = true; return; }
+        const cargados = new Set(filasPlanilla.map(fila => normalizarCodigo(fila.circuito)));
+        const faltan = [...inventario.keys()].filter(c => municipioCircuito(c) && !cargados.has(c))
+          .sort((a, b) => a.localeCompare(b, 'es-UY', { numeric: true }));
+        estadoCircuitos.hidden = !faltan.length;
+        if (!faltan.length) return;
+        const porMunicipio = new Map();
+        for (const c of faltan) {
+          const m = municipioCircuito(c);
+          if (!porMunicipio.has(m)) porMunicipio.set(m, []);
+          porMunicipio.get(m).push(c);
+        }
+        estadoCircuitos.replaceChildren(
+          crear('strong', (faltan.length === 1 ? '1 circuito no está' : faltan.length + ' circuitos no están') + ' en ningún turno: '),
+          [...porMunicipio].sort(([a], [b]) => a.localeCompare(b, 'es-UY'))
+            .map(([m, cs]) => 'Municipio ' + m + ': ' + cs.join(', ')).join(' · '));
       }
 
       window.actualizarRecursosAsignador = () => {
@@ -1163,6 +1181,7 @@
           }
           for (const entrada of catalogo.values()) entrada.puntos = [...entrada.puntos].sort((a, b) => a - b);
           inventario = catalogo;
+          avisarCircuitosSinTurno();
           mostrarPendientes();
           if (puedeEditar) {
             cargarOpcionesCircuito();
@@ -1190,7 +1209,7 @@
           estadoPlanilla.hidden = true;
         } catch (error) {
           console.warn('Error al cargar la planilla del semáforo', error);
-          estadoPlanilla.textContent = 'No se pudo cargar la planilla guardada. Se muestran las tablas de referencia.';
+          estadoPlanilla.textContent = 'No se pudo cargar la planilla guardada.';
           filasPlanilla = filasIniciales;
           estadoPlanilla.hidden = false;
           reintentar.hidden = false;
@@ -1503,7 +1522,6 @@ const texto = t => t.map(([a, b]) => a === b ? a : a + '-' + b).join(', ');     
 /* ---------- planilla del Semáforo: turno y camión de cada circuito ---------- */
 const circTotal = new Map();
 let PL = [];   // filas: { turno 0-2, municipio, camion, circuito, total }
-const deArchivo = () => (window.PlanillaZonaLimpia || []).flatMap((t, i) => t.filas.map(f => ({ turno: i, municipio: f.municipio, camion: f.camion, circuito: f.circuito, total: /^\d+$/.test(f.cantidad) ? +f.cantidad : 0 })));
 function armarPlanilla(filas) {
   PL = filas;
   circTotal.clear();
@@ -1530,8 +1548,8 @@ async function cargarPlanilla() {
     if (error) throw error;
     if (Array.isArray(data.filas)) {
       armarPlanillaGuardada(data.filas);
-    } else if (data.filas === null && deArchivo().length) {
-      armarPlanilla(deArchivo());
+    } else if (data.filas === null) {
+      armarPlanilla([]);   // 01/12: sin planilla guardada arranca vacía (la de referencia quedó vieja)
     } else {
       throw new Error('Planilla de circuitos no disponible');
     }
@@ -1539,11 +1557,8 @@ async function cargarPlanilla() {
     delete S.err.planilla;
   } catch (e) {
     console.warn('Planilla del Semáforo', e);
-    const referencia = deArchivo();
-    armarPlanilla(referencia);
-    S.err.planilla = referencia.length
-      ? 'Sin conexión. Se muestra la planilla de referencia en solo lectura.'
-      : 'No se pudo leer la planilla de circuitos.';
+    armarPlanilla([]);   // 01/12: la planilla de referencia quedó vieja; no se usa como respaldo
+    S.err.planilla = 'No se pudo leer la planilla de circuitos.';
   }
   aplicarOV();
 }
