@@ -16,7 +16,7 @@
    Sin asignar → Asignado → Resuelto. Viene del "Mapa operativo (activos + pendientes)" de un compañero, que guardaba
    en el navegador o en la planilla "CASOS VIP". Acá: tabla reclamos_coordinacion y bucket privado reclamos-fotos de Supabase
    (sql/21-reclamos-coordinacion.sql). 17/11, a pedido: sin tipo, dirección ni detalle; con grupo; ubicación solo con el
-   enlace de VIPS (la dirección que copia Google Maps; desde el 18/11); mapa sin botones de zoom. Solo supervisor o más arriba. Mapa liso: sin camiones ni bases.
+   enlace corto de Google Maps (desde el 01/12; antes el enlace de VIPS); mapa sin botones de zoom. Solo supervisor o más arriba. Mapa liso: sin camiones ni bases.
    Pestañas: Mapa (lo abierto, en el mapa y en la lista) e Historial (lo resuelto). */
 :root{
   --bg:#F7F6F3; --card:#FFFFFF; --border:#E6E2DA; --linea:#EFECE6; --campo:#FFFFFF;
@@ -441,7 +441,7 @@ function dur(m) {
 const sinTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const muniTxt = m => m ? 'Municipio ' + m : 'Fuera de Montevideo';
 
-// ── Ubicación: solo el enlace largo de Google Maps (17/11, a pedido), o el que arma "Elegir en el mapa" ──
+// ── Lector del enlace largo de Google Maps (lo usa Ubicación desde el 01/12, junto con el enlace corto) ──
 const esLinkGoogle = t => /^https?:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+\/)/i.test((t || '').trim());
 function coordsDe(t) {
   t = (t || '').trim(); if (!esLinkGoogle(t)) return null;
@@ -457,7 +457,7 @@ function coordsDe(t) {
   return { lat, lng };
 }
 const linkDe = c => `https://www.google.com/maps?q=${c.lat.toFixed(6)},${c.lng.toFixed(6)}`;   // enlace largo
-const linkMaps = r => `https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}`;
+const linkMaps = r => /^https:\/\/maps\.app\.goo\.gl\//.test(r.direccion || '') || esLinkGoogle(r.direccion) ? r.direccion : `https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}`;
 const linkIr = r => `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`;
 
 // ── Datos ──────────────────────────────────────────────────────────────────
@@ -907,89 +907,56 @@ const cabeza = t => `<div class="top"><h2>${t}</h2><button type="button" class="
 const nombresUsados = campo => [...new Set(recs.map(r => r[campo]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 const datalist = (id, items) => `<datalist id="${id}">${items.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 
-// ── Ubicación: solo el "enlace de VIPS" (18/11, a pedido) ──────────────────
-// El campo Ubicación acepta solo la dirección que copia Google Maps al tocar la línea del 📍 (p. ej.
-// "Av.Gral Rivera 2251-2201, 11200 Montevideo, Departamento de Montevideo"), que en el COM llaman "enlace de VIPS" y se
-// usa para otras cosas: es obligatoria y se guarda tal cual en `direccion` (sql/26). El enlace largo ya no se acepta.
-// El punto del mapa se busca en OpenStreetMap (Nominatim: gratis, una consulta por segundo como máximo) y es aproximado:
-// no se mueve a mano (a pedido): si no ubica la puerta, se corrige el enlace.
-// Solo dos avisos (a pedido): "Usar enlace de VIPS" y "Ajustar enlace, no tiene número de puerta".
-const MAL_UBIC = 'Usar enlace de VIPS';
+// ── Ubicación: el enlace corto de Google Maps (01/12, a pedido; antes el "enlace de VIPS") ──────────
+// El campo Ubicación acepta el enlace que da Google Maps al compartir (https://maps.app.goo.gl/…) o el enlace largo
+// (https://www.google.com/maps/…, que ya trae el punto y se lee en la página con coordsDe). Se guarda tal cual
+// en `direccion` (es lo que copia "Copiar ubicación") y el punto lo da Google: el navegador no puede abrir el enlace corto,
+// así que lo abre la función `ubicacion_de_maps` en Supabase (sql/46) y devuelve lat y lng. El pin no se mueve a mano.
+// Los reclamos de antes conservan su dirección de VIPS y su punto mientras no se cambie el campo.
+const MAL_UBIC = 'Pegar el enlace de Google Maps';
+const NO_UBICA = 'No se pudo ubicar el enlace';
 const limpiarDir = t => String(t || '').replace(/\s+/g, ' ').trim();
-const esDirGoogle = t => /\b\d{5}\s+[^,]+,\s*Departamento de\s+\S/i.test(limpiarDir(t));
-const ABREV = { av: 'Avenida', avda: 'Avenida', gral: 'General', br: 'Bulevar', bv: 'Bulevar', bvar: 'Bulevar', bvr: 'Bulevar',
-  dr: 'Doctor', dra: 'Doctora', ing: 'Ingeniero', pte: 'Presidente', cno: 'Camino', pje: 'Pasaje', cnel: 'Coronel',
-  tte: 'Teniente', rbla: 'Rambla', mtro: 'Maestro', prof: 'Profesor', arq: 'Arquitecto', mcal: 'Mariscal', gdor: 'Gobernador',
-  sta: 'Santa', sto: 'Santo', cap: 'Capitán', alte: 'Almirante', cmte: 'Comandante', sgto: 'Sargento' };
-// "Av.Gral Rivera 2251-2201, 11200 Montevideo, …" → { nombre: "Av. Gral Rivera", largo: "Avenida General Rivera", nums: ["2251","2201"], ciudad: "Montevideo" }
-function partesDir(t) {
-  const ps = limpiarDir(t).split(',').map(x => x.trim());
-  const i = ps.findIndex(x => /^\d{5}\s+\S/.test(x));
-  if (i < 1) return null;   // sin calle (solo código postal y ciudad): no alcanza para ubicarla
-  const ciudad = ps[i].replace(/^\d{5}\s+/, ''), calle = ps[i - 1];
-  const m = calle.match(/^(.*?\D)\s*(\d+)(?:\s*-\s*(\d+))?\s*$/);
-  const nombre = (m ? m[1] : calle).replace(/\./g, '. ').replace(/\s+/g, ' ').trim();
-  const nums = m ? [m[2], m[3]].filter(Boolean) : [];
-  const largo = nombre.split(' ').map(w => ABREV[w.replace(/\.$/, '').toLowerCase()] || w).join(' ');
-  return { ciudad, nombre, largo, nums };
-}
-let geoUltima = 0;
+const esCorto = t => /^https:\/\/maps\.app\.goo\.gl\/[A-Za-z0-9_-]{4,60}(\?[A-Za-z0-9_=&%.-]*)?$/.test(limpiarDir(t));
+// Valen los dos (01/12, a pedido): el corto (maps.app.goo.gl) y el largo (google.com/maps/…)
+const esEnlaceMaps = t => esCorto(t) || esLinkGoogle(limpiarDir(t));
 const geoCache = new Map();
-async function nominatim(q) {
-  if (geoCache.has(q)) return geoCache.get(q);
-  const espera = geoUltima + 1100 - Date.now(); if (espera > 0) await new Promise(r => setTimeout(r, espera));
-  geoUltima = Date.now();
-  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&countrycodes=uy&accept-language=es&q=' + encodeURIComponent(q));
-  if (!r.ok) throw new Error('OpenStreetMap no respondió: ' + r.status);
-  const d = (await r.json())[0] || null;
-  geoCache.set(q, d); return d;
+async function buscarEnlace(t) {
+  if (geoCache.has(t)) return geoCache.get(t);
+  if (!esCorto(t)) return coordsDe(t);   // el largo trae el punto adentro: no hace falta preguntarle a Google
+  const q = await sb.rpc('ubicacion_de_maps', { enlace: t });
+  if (q.error) throw new Error(q.error.message);
+  const c = q.data && isFinite(q.data.lat) && isFinite(q.data.lng) ? { lat: +q.data.lat, lng: +q.data.lng } : null;
+  geoCache.set(t, c); return c;
 }
-// { c, exacto } (exacto: encontró el número de puerta; si no, solo la calle) o null
-async function buscarDireccion(t) {
-  const p = partesDir(t); if (!p) return null;
-  const qs = [...p.nums.map(n => `${p.largo} ${n}, ${p.ciudad}, Uruguay`),
-    ...(p.nums.length && p.nombre !== p.largo ? [`${p.nombre} ${p.nums[0]}, ${p.ciudad}, Uruguay`] : []), `${p.largo}, ${p.ciudad}, Uruguay`];
-  let calle = null;
-  for (const q of [...new Set(qs)]) {
-    const d = await nominatim(q); if (!d || !d.address || !d.address.road) continue;
-    const c = { lat: +d.lat, lng: +d.lon };
-    if (d.address.house_number) return { c, exacto: true };
-    if (!calle) calle = { c, exacto: false };
-  }
-  return calle;
-}
-// Estado de la ubicación de un formulario: u = { texto, c, dir, puerta }. dir = la dirección válida ('' si lo escrito no
-// sirve); c = el punto del mapa (solo de la búsqueda); puerta = false si no se ubicó el número de puerta (el enlace no lo trae u OpenStreetMap
-// encontró solo la calle o nada). leerUbic interpreta lo escrito y, con una dirección nueva, la busca; listo(moverMapa) al
-// cambiar. Gana lo último escrito.
-const SIN_PUERTA = 'Ajustar enlace, no tiene número de puerta';
+// Estado de la ubicación de un formulario: u = { texto, c, dir, ok }. dir = el enlace válido ('' si lo escrito no sirve);
+// c = el punto del mapa; ok = false si Google no devolvió un punto. leerUbic interpreta lo escrito y, con un enlace nuevo,
+// lo busca; listo(moverMapa) al cambiar. Gana lo último escrito.
 function leerUbic(u, texto, listo) {
-  u.texto = texto; const t = texto.trim(), vez = u.vez = (u.vez || 0) + 1;
+  u.texto = texto; const t = limpiarDir(texto), vez = u.vez = (u.vez || 0) + 1;
   clearTimeout(u.timer);
-  if (!esDirGoogle(t)) { u.dir = ''; u.busca = null; return listo(false); }
-  if (u.dir === limpiarDir(t)) return listo(false);   // la misma dirección de antes (con su pin)
-  u.dir = limpiarDir(t); u.puerta = true; listo(false);
+  if (!esEnlaceMaps(t)) { u.dir = ''; u.c = null; u.busca = null; return listo(false); }
+  if (u.dir === t) return listo(false);   // el mismo enlace de antes (con su pin)
+  u.dir = t; u.ok = true; listo(false);
   u.busca = new Promise(fin => { u.timer = setTimeout(async () => {
-    let res = null;
-    try { res = await buscarDireccion(t); } catch (e) { console.warn('OpenStreetMap: ' + e.message); }
-    if (u.vez === vez) { u.busca = null; u.c = res ? res.c : null; u.puerta = !!(res && res.exacto); listo(!!res); }
+    let c = null;
+    try { c = await buscarEnlace(t); } catch (e) { console.warn('Ubicación: ' + e.message); }
+    if (u.vez === vez) { u.busca = null; u.c = c; u.ok = !!c; listo(!!c); }
     fin();
-  }, 700); });
+  }, 300); });
 }
-// Avisos (a pedido, solo estos dos): "Usar enlace de VIPS" si lo escrito no es la dirección de Google Maps, y
-// "Ajustar enlace, no tiene número de puerta" si no se pudo ubicar la puerta (el pin queda en la calle, o no hay pin)
+// Avisos: "Pegar el enlace de Google Maps" si lo escrito no es un enlace corto de Maps, y "No se pudo ubicar el enlace"
+// si Google no devolvió un punto
 function pintarAyudaUbic(u, a, forzar) {
   if (!a) return;
-  const tx = !u.dir ? ((u.texto || '').trim() || forzar === true ? MAL_UBIC : '') : !u.busca && u.puerta === false ? SIN_PUERTA : '';
+  const tx = !u.dir ? ((u.texto || '').trim() || forzar === true ? MAL_UBIC : '') : !u.busca && u.ok === false ? NO_UBICA : '';
   a.className = 'ayuda' + (tx ? ' mal' : ''); a.textContent = tx;
 }
-// Antes de guardar: hace falta la dirección y un punto en el mapa (espera la búsqueda si está en curso).
-// Si el pin quedó en la calle (sin puerta) deja guardar igual; sin pin, no.
+// Antes de guardar: hace falta el enlace y su punto en el mapa (espera la búsqueda si está en curso)
 async function ubicListo(u, a) {
   if (!u.dir) { pintarAyudaUbic(u, a, true); return false; }
   if (u.busca) await u.busca;
   pintarAyudaUbic(u, a);
-  if (!u.c) { aviso(SIN_PUERTA, true); return false; }
+  if (!u.c) { aviso(NO_UBICA, true); return false; }
   return true;
 }
 
@@ -1000,14 +967,16 @@ async function ubicListo(u, a) {
 function datosReclamo(b, exigeFoto) {
   const c = b.u && b.u.c;
   if (!b.u || !b.u.dir) return MAL_UBIC;
-  if (!c) return SIN_PUERTA;
+  if (!c) return NO_UBICA;
   if (!b._blob && exigeFoto) return 'Falta la foto';
   if (!b.servicio) return 'Elegí el servicio a asignar';
   if (!b.solicitante) return 'Elegí el solicitante';
   if (!b.grupo) return 'Elegí el grupo';
   if (!b.pedido) return 'Falta la fecha y hora';
   if (ms(b.pedido) > ms(ahora()) + 5 * 60000) return 'La fecha y hora no puede ser futura';
-  return { lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6), municipio: Municipios.de(c.lat, c.lng), direccion: b.u.dir || '',
+  return { lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6), municipio: Municipios.de(c.lat, c.lng),
+    // el largo suele pasar los 300 caracteres de `direccion`: se guarda uno corto con el mismo punto (linkDe)
+    direccion: esLinkGoogle(b.u.dir) ? linkDe(c) : b.u.dir || '',
     servicio: b.servicio, grupo: b.grupo, solicitante: b.solicitante.trim(), pedido: b.pedido };
 }
 // Desde el 18/11 la ventana es solo para Editar; el nuevo reclamo va en el panel al costado del mapa (abrirNuevo)
@@ -1018,7 +987,7 @@ function abrirFormulario(r, b) {
     <form id="fr" autocomplete="off">
       <label class="l" for="iUbic">Ubicación</label>
       <div class="ubic">
-        <input class="in" id="iUbic" placeholder="Usar enlace de VIPS" value="${esc(b.u.texto)}">
+        <input class="in" id="iUbic" placeholder="Pegar el enlace de Google Maps" value="${esc(b.u.texto)}">
       </div>
       <div class="ayuda" id="ayUbic"></div>
       <label class="l">Foto (dejala vacía para mantener la que tiene)</label>
@@ -1066,7 +1035,7 @@ function abrirFormulario(r, b) {
 }
 
 // ── Nuevo reclamo al costado del mapa (18/11, a pedido) ────────────────────
-// El mapa queda a la vista mientras se carga: apenas se encuentra el enlace de VIPS en OpenStreetMap aparece un
+// El mapa queda a la vista mientras se carga: apenas se ubica el enlace de Google Maps (sql/46) aparece un
 // pin negro (no se mueve a mano, a pedido); al elegir el servicio se ven los recursos de
 // ese servicio (en Municipio, los del municipio del punto) y el mapa encuadra el punto con ellos, para decidir a
 // quién mandarlo. Se carga Sin asignar: el transportista se elige después en la ficha (18/11, a pedido). En el celular, el
@@ -1106,7 +1075,7 @@ function abrirNuevo() {
     <form id="fn" autocomplete="off">
       <label class="l" for="nUbic">Ubicación</label>
       <div class="ubic">
-        <input class="in" id="nUbic" placeholder="Usar enlace de VIPS">
+        <input class="in" id="nUbic" placeholder="Pegar el enlace de Google Maps">
       </div>
       <div class="ayuda" id="nAy"></div>
       <label class="l">Foto</label>
@@ -1319,7 +1288,7 @@ function dibujarHistorial() {
   const verFoto = (pth, t) => !pth ? '–' : urlFoto(pth) ? `<a class="ver" href="${esc(urlFoto(pth))}" target="_blank" rel="noopener">${t}</a>` : '…';
   $('hFilas').innerHTML = ver.length ? ver.map(r => `<tr data-id="${r.id}">
       <td class="num">${fLinda(r.pedido, true)}</td>
-      <td><a class="ver" href="${esc(linkMaps(r))}" target="_blank" rel="noopener">${esc(muniTxt(r.municipio))}</a>${r.direccion ? `<small class="dir-h">${esc(r.direccion)}</small>` : ''}</td>
+      <td><a class="ver" href="${esc(linkMaps(r))}" target="_blank" rel="noopener">${esc(muniTxt(r.municipio))}</a>${r.direccion && !/^https?:/.test(r.direccion) ? `<small class="dir-h">${esc(r.direccion)}</small>` : ''}</td>
       <td>${verFoto(r.foto, 'Ver foto')}</td>
       <td>${esc(r.servicio)}</td><td>${esc(r.solicitante)}</td><td>${esc(r.grupo)}</td><td>${esc(r.asignado_a)}</td>
       <td class="num">${fLinda(r.resuelto, true)}</td>
