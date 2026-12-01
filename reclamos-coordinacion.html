@@ -962,13 +962,12 @@ async function ubicListo(u, a) {
 
 // ── Editar reclamo ─────────────────────────────────────────────────────────
 // b = borrador. b.u = estado de la ubicación (ver leerUbic).
-// 17/11, a pedido: sin tipo ni detalle; con grupo. Todo obligatorio: ubicación, foto, servicio, solicitante, grupo y fecha.
+// 17/11, a pedido: sin tipo ni detalle; con grupo. Obligatorio: ubicación, servicio, solicitante, grupo y fecha; la foto es opcional desde el 01/12.
 // Revisa el borrador b y devuelve los datos para la tabla, o el texto del error
-function datosReclamo(b, exigeFoto) {
+function datosReclamo(b) {   // la foto es opcional al cargar (01/12, a pedido, sql/47); la final sigue obligatoria al resolver
   const c = b.u && b.u.c;
   if (!b.u || !b.u.dir) return MAL_UBIC;
   if (!c) return NO_UBICA;
-  if (!b._blob && exigeFoto) return 'Falta la foto';
   if (!b.servicio) return 'Elegí el servicio a asignar';
   if (!b.solicitante) return 'Elegí el solicitante';
   if (!b.grupo) return 'Elegí el grupo';
@@ -1016,7 +1015,7 @@ function abrirFormulario(r, b) {
   $('fr').onsubmit = async e => {
     e.preventDefault(); leer();
     if (!await ubicListo(b.u, $('ayUbic'))) return $('iUbic') && $('iUbic').focus();
-    const datos = datosReclamo(b, !r.foto);
+    const datos = datosReclamo(b);
     if (typeof datos === 'string') return aviso(datos, true);
     $('bGuardar').disabled = true; $('bGuardar').textContent = b._blob ? 'Subiendo la foto…' : 'Guardando…';
     let nueva = '';
@@ -1078,7 +1077,7 @@ function abrirNuevo() {
         <input class="in" id="nUbic" placeholder="Pegar el enlace de Google Maps">
       </div>
       <div class="ayuda" id="nAy"></div>
-      <label class="l">Foto</label>
+      <label class="l">Foto (opcional)</label>
       <div class="foto-zona" id="nFoto" tabindex="0" role="button" aria-label="Foto del reclamo"></div>
       <label class="l" for="nServ">Servicio a asignar</label>
       <select class="in" id="nServ"><option value="" hidden></option>${SERVICIOS.map(x => `<option>${esc(x)}</option>`).join('')}</select>
@@ -1117,12 +1116,12 @@ function abrirNuevo() {
     if (!ok) return $('nUbic').focus();
     const fv = zona.valor();
     const b = { u, servicio: $('nServ').value, solicitante: $('nSol').value, grupo: $('nGrupo').value, pedido: $('nPed').value, _blob: fv ? fv.blob : null };
-    const datos = datosReclamo(b, true);
+    const datos = datosReclamo(b);
     if (typeof datos === 'string') return aviso(datos, true);
-    bt.disabled = true; bt.textContent = 'Subiendo la foto…';
+    bt.disabled = true; bt.textContent = b._blob ? 'Subiendo la foto…' : 'Guardando…';
     let nueva = '';
     try {
-      nueva = datos.foto = await subirFoto(b._blob);
+      if (b._blob) nueva = datos.foto = await subirFoto(b._blob);
       const q = await sb.from('reclamos_coordinacion').insert(datos).select(CAMPOS);
       if (q.error) throw new Error(mensaje(q.error));
       const g = q.data[0]; poner(g);
@@ -1160,7 +1159,7 @@ async function borrar(r) {
 // ── Ficha (17/11, a pedido): arriba solo los 3 estados con el actual pintado; debajo la foto y el enlace, cada uno con su botón de copiar;
 // debajo los campos Transportista, Fecha y hora de resuelto y Foto final, con un solo botón de guardar.
 //   Todo obligatorio (17/11, a pedido): para asignar, el transportista; para resolver, además la fecha y hora y la
-//   foto final. Ya no se puede volver a Sin asignar. En uno resuelto, el admin puede borrar la fecha para reabrirlo.
+//   foto final. Uno asignado se puede volver a Sin asignar con Desasignar (01/12). En uno resuelto, el admin puede borrar la fecha para reabrirlo.
 async function abrirFicha(r) {
   elegido = r.id;
   await prepararFotos([r.foto, r.foto_resuelto]);
@@ -1189,7 +1188,7 @@ async function abrirFicha(r) {
       <input class="in num" type="datetime-local" id="iRes" value="${esc(campo(r.resuelto))}"${puede ? '' : ' disabled'}>
       <label class="l">Foto final</label>
       <div class="foto-zona" id="zFin" tabindex="0" role="button" aria-label="Foto final"></div>
-      ${puede ? `<div class="botones"><button type="submit" class="bt si" id="bGuardarF">Guardar</button></div>` : ''}
+      ${puede ? `<div class="botones">${r.estado === 'asignado' ? '<button type="button" class="bt" id="bDesasignar">Desasignar</button>' : ''}<button type="submit" class="bt si" id="bGuardarF">Guardar</button></div>` : ''}
       ${esSup() ? `<div class="acciones"><button type="button" class="bt" id="bEditarR">Editar</button><button type="button" class="bt rojo" id="bBorrarR">Borrar</button></div>` : ''}   <!-- 18/11, a pedido: debajo de Asignar; solo supervisión -->
     </form>
     </div>`, 'ficha');
@@ -1204,6 +1203,16 @@ async function abrirFicha(r) {
   if ($('bEditarR')) $('bEditarR').onclick = () => abrirFormulario(r);
   if ($('bBorrarR')) $('bBorrarR').onclick = () => borrar(r);   // 17/11, a pedido: Editar y Borrar (rojo) juntos, solo supervisión
   $('bCopiarUbic').onclick = () => copiarUbicacion(r);
+  // Desasignar (01/12, a pedido): si el transportista no lo terminó, vuelve a Sin asignar (rojo en el mapa) sin tener que
+  // reasignarlo enseguida. Lo puede hacer quien asigna (operador o supervisión).
+  if ($('bDesasignar')) $('bDesasignar').onclick = async () => {
+    if (!confirm('¿Desasignar este reclamo? Vuelve a Sin asignar y queda en rojo en el mapa.')) return;
+    const b = $('bDesasignar'); b.disabled = true; b.textContent = 'Guardando…';
+    try {
+      await cambiar(r, { estado: 'sin_asignar', asignado_a: '', resuelto: null });
+      cerrarVentana(); aviso('Quedó sin asignar'); dibujar();
+    } catch (err) { aviso(err.message, true); b.disabled = false; b.textContent = 'Desasignar'; }
+  };
 
   $('fa').onsubmit = async e => {
     e.preventDefault();
