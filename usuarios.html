@@ -17,8 +17,8 @@
 /* Todo el contenido en una columna angosta y centrada */
 #vLista{width:100%;margin:0 auto}   /* el ancho común de COM 2 (antes 820 px) */
 
-/* Cuadros de resumen: solo datos. Tres grupos separados por una línea gris:
-   el total | por rol | por estado. Cada grupo suma siempre el total. */
+/* Cuadros de resumen y filtros. Tres grupos separados por una línea gris:
+   el total | por rol | por estado. Los conteos abarcan a todos los usuarios. */
 .kpis{display:flex;gap:14px;align-items:stretch}
 .kgrupo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
 .kgrupo.k1{flex:1}.kgrupo.k3{flex:3}.kgrupo.k5{flex:5}
@@ -27,7 +27,10 @@
   .kpis{flex-direction:column;gap:10px}
   .ksep{width:auto;height:1px;margin:0 4px}
 }
-.kpi{background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:11px 12px;min-width:0}
+.kpi{background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:11px 12px;min-width:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.kpi[aria-pressed="true"]{border-color:var(--azul);box-shadow:inset 0 0 0 1px var(--azul),var(--shadow);background:#F6F8FC}
+.kpi[aria-pressed="false"]:hover{background:#FAFBFD}
+.kpi:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
 .kpi .n{display:block;font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .kpi .t{display:block;font-size:11.5px;line-height:1.25;font-weight:600;color:var(--text2);margin-top:4px}
 
@@ -163,7 +166,8 @@ const soloNum = s => String(s || '').replace(/\D/g, '');
 const sinTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 let yo = null, usuarios = [], actual = null;
-// Cuadros de resumen (solo datos), en tres grupos que suman siempre el total:
+let filtroRol = null, filtroEstado = null;
+// Cuadros de resumen que filtran la lista y cuentan siempre sobre el total:
 //   Usuarios | Admin + Sup Gral + Auxiliares + Supervisores + Operadores | Activos + Clave inicial + De baja
 // "Activos" = ya entraron y cambiaron la clave inicial; "Clave inicial" = todavía no.
 const KPIS = [
@@ -220,12 +224,19 @@ async function cargar() {
 
 function dibujar() {
   const q = sinTildes($('buscar').value.trim()), qn = soloNum($('buscar').value);
-  const vis = usuarios.filter(u => !q || sinTildes(u.nombre).includes(q) || (qn && u.usuario.includes(qn)));
-  $('kpis').innerHTML = KPIS.map(g =>
-    `<div class="kgrupo k${g.length}">${g.map(x =>
-      `<div class="kpi"><span class="n">${usuarios.filter(x.f).length}</span><span class="t">${x.t}</span></div>`).join('')}</div>`
+  const hayFiltros = filtroRol !== null || filtroEstado !== null;
+  const vis = usuarios.filter(u =>
+    (!q || sinTildes(u.nombre).includes(q) || (qn && u.usuario.includes(qn))) &&
+    (filtroRol === null || KPIS[1][filtroRol].f(u)) &&
+    (filtroEstado === null || KPIS[2][filtroEstado].f(u))
+  );
+  const elegidos = [hayFiltros ? null : 0, filtroRol, filtroEstado];
+  $('kpis').innerHTML = KPIS.map((g, grupo) =>
+    `<div class="kgrupo k${g.length}">${g.map((x, i) =>
+      `<button type="button" class="kpi" data-g="${grupo}" data-i="${i}" aria-pressed="${elegidos[grupo] === i}"><span class="n">${usuarios.filter(x.f).length}</span><span class="t">${x.t}</span></button>`).join('')}</div>`
   ).join('<div class="ksep"></div>');
-  $('lista').innerHTML = !vis.length ? '<div class="vacio">No hay usuarios que coincidan con la búsqueda.</div>' :
+  const mensajeVacio = hayFiltros ? 'No hay usuarios con esos filtros.' : 'No hay usuarios que coincidan con la búsqueda.';
+  $('lista').innerHTML = !vis.length ? `<div class="vacio">${mensajeVacio}</div>` :
     '<div class="fila cab"><span>Nombre</span><span>Cédula</span><span>Rol</span><span>Estado</span></div>' +
     vis.map(u => `<button class="fila" type="button" data-id="${u.id}">
       <span class="nom">${esc(u.nombre)}${u.id === yo.id ? ' <span class="tag e-ok">vos</span>' : ''}</span>
@@ -234,6 +245,21 @@ function dibujar() {
       <span class="est">${!u.activo ? '<span class="tag e-baja">De baja</span>' : u.debe_cambiar_clave ? '<span class="tag e-clave">Clave inicial</span>' : '<span class="tag e-ok">Activo</span>'}</span>
     </button>`).join('');
 }
+$('kpis').addEventListener('click', ev => {
+  const cuadro = ev.target.closest('.kpi');
+  if (!cuadro) return;
+  const grupo = Number(cuadro.dataset.g), i = Number(cuadro.dataset.i);
+  if (grupo === 0) {
+    filtroRol = filtroEstado = null;
+  } else if (grupo === 1) {
+    filtroRol = filtroRol === i ? null : i;
+  } else if (grupo === 2) {
+    filtroEstado = filtroEstado === i ? null : i;
+  }
+  const teniaFoco = document.activeElement === cuadro;
+  dibujar();
+  if (teniaFoco) $('kpis').querySelector(`[data-g="${grupo}"][data-i="${i}"]`).focus();
+});
 $('buscar').addEventListener('input', dibujar);
 $('lista').addEventListener('click', ev => { const f = ev.target.closest('.fila[data-id]'); if (f) abrir(f.dataset.id); });
 
