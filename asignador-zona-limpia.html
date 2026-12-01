@@ -1890,8 +1890,7 @@ function vBloques() {
 }
 function vRecursos() {
   const ed = edita() && S.planillaOk;
-  const munis = MUNIS.filter(m => m !== 'G' || TURNOS.some(t => R[t]?.[m]?.length));
-  const pesos = munis.map(m => 5 + Math.min(10, Math.max(...TURNOS.map(t => R[t]?.[m]?.length || 0))));
+  const pesos = MUNIS.map(m => 5 + Math.min(10, Math.max(...TURNOS.map(t => R[t]?.[m]?.length || 0))));
   const totalPeso = pesos.reduce((total, peso) => total + peso, 0);
   const todas = [...new Set(TURNOS.flatMap(t => Object.values(R[t] || {}).flat()))].sort(natCmp);
   const nota = !S.puedeEditar ? 'Solo lectura: los recursos los editan auxiliar, sup. gral y admin.'
@@ -1900,10 +1899,10 @@ function vRecursos() {
   ${nota ? `<p class="source-status">${nota}</p>` : ''}
   ${ed ? `<datalist id="empresas">${todas.map(e => `<option value="${esc(e)}">`).join('')}</datalist>` : ''}
   <section class="card"><div class="table-box" role="region" aria-label="Recursos por turno y municipio" tabindex="0">
-  <table class="recursos" style="--municipios:${munis.length}">
+  <table class="recursos" style="--municipios:${MUNIS.length}">
   <colgroup><col class="col-turno">${pesos.map(peso => `<col style="width:${90 * peso / totalPeso}%">`).join('')}</colgroup>
-  <thead><tr><th scope="col">Turno</th>${munis.map(m => `<th scope="col">Municipio ${m}</th>`).join('')}</tr></thead><tbody>
-  ${TURNOS.map(t => `<tr><th class="t" scope="row">${t}</th>${munis.map(m => `<td class="celda" data-celda="${t}|${m}"><div class="recursos-empresas">${(R[t]?.[m] || []).map(e =>
+  <thead><tr><th scope="col">Turno</th>${MUNIS.map(m => `<th scope="col">Municipio ${m}</th>`).join('')}</tr></thead><tbody>
+  ${TURNOS.map(t => `<tr><th class="t" scope="row">${t}</th>${MUNIS.map(m => `<td class="celda" data-celda="${t}|${m}"><div class="recursos-empresas">${(R[t]?.[m] || []).map(e =>
     `<span class="tag" ${ed ? `draggable="true" data-mv="${t}|${m}|${esc(e)}"` : ''}><span>${esc(e)}</span>${ed ? `<button type="button" data-rm="${t}|${m}|${esc(e)}" aria-label="Quitar ${esc(e)}">✕</button>` : ''}</span>`).join('')}
     ${ed ? `<button type="button" class="tag tag-agregar" data-abrir-empresa aria-label="Agregar empresa a ${t} municipio ${m}">+</button><input type="text" maxlength="120" list="empresas" placeholder="Empresa" data-add="${t}|${m}" aria-label="Empresa para ${t} municipio ${m}" hidden>` : ''}</div></td>`).join('')}</tr>`).join('')}
   </tbody></table></div></section></div></div>`;
