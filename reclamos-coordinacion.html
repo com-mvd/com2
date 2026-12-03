@@ -632,9 +632,17 @@ let encuadrado = false;
 // Los 8 municipios salen siempre, aunque tengan 0; "Fuera de Mvd." solo si hay alguno fuera de Montevideo.
 // Tocar uno deja en el mapa solo eso y lo encuadra; tocarlo de nuevo vuelve a mostrar todo.
 // El estado no se filtra: se ve por el color del pin (referencia abajo del panel).
-let filtro = null;   // null = todo; { servicio: 'Zona Limpia' } o { servicio: 'Municipio', municipio: 'B' }
-const claveFiltro = f => f ? f.servicio + '|' + (f.municipio ?? '') : '';
-const pasaFiltro = r => !filtro || (r.servicio === filtro.servicio && (filtro.municipio === undefined || r.municipio === filtro.municipio));
+// 03/12, a pedido: se pueden elegir varios a la vez (Zona Limpia y municipios); tocar uno elegido lo saca.
+// Abajo, el apartado Solicitante (Leonardo Herou, Resto coord = todos los demás, PIA), también de opción múltiple.
+let filtro = new Set();   // vacío = todo; claves 'Zona Limpia|' o 'Municipio|B'
+const claveFiltro = f => f.servicio + '|' + (f.municipio ?? '');
+const claveRec = r => r.servicio === 'Zona Limpia' ? 'Zona Limpia|' : 'Municipio|' + r.municipio;
+const SOL_GRUPOS = ['Leonardo Herou', 'Resto coord', 'PIA'];
+const grupoSol = r => r.solicitante === 'Leonardo Herou' || r.solicitante === 'PIA' ? r.solicitante : 'Resto coord';
+let filtroSol = new Set();   // vacío = todos
+const pasaMuni = r => !filtro.size || filtro.has(claveRec(r));
+const pasaSol = r => !filtroSol.size || filtroSol.has(grupoSol(r));
+const pasaFiltro = r => pasaMuni(r) && pasaSol(r);
 function encuadrarFiltro() {
   // Los reclamos de lo elegido y, en un municipio, también sus recursos
   const ps = abiertos().filter(pasaFiltro).map(r => [r.lat, r.lng]).concat((recursosVista || []).map(p => p.pos));
@@ -649,23 +657,28 @@ function dibujarMapa() {
   dibujarCircuitos();
   const opciones = [{ servicio: 'Zona Limpia', txt: 'Zona Limpia' }, ...Municipios.orden.map(m => ({ servicio: 'Municipio', municipio: m, txt: 'Municipio ' + m }))];
   if (ab.some(r => r.servicio === 'Municipio' && r.municipio === '')) opciones.push({ servicio: 'Municipio', municipio: '', txt: 'Fuera de Mvd.' });
-  const actual = claveFiltro(filtro);
+  // Cada lista cuenta según lo elegido en la otra
+  const abSol = ab.filter(pasaSol), abMuni = ab.filter(pasaMuni);
   $('lateral').innerHTML = '<div class="lista-lat">' + opciones.map(o => {
-    const f = o.municipio === undefined ? { servicio: o.servicio } : { servicio: o.servicio, municipio: o.municipio };
-    const n = ab.filter(r => r.servicio === f.servicio && (f.municipio === undefined || r.municipio === f.municipio)).length;
-    const k = claveFiltro(f);
-    return `<button type="button" class="fila-lat${k === actual ? ' on' : actual ? ' off' : ''}${n ? '' : ' cero'}${o.municipio === undefined ? ' zl' : ''}" data-k="${esc(k)}"><span>${esc(o.txt)}</span><b>${n}</b></button>`;
+    const k = claveFiltro(o);
+    const n = abSol.filter(r => claveRec(r) === k).length;
+    return `<button type="button" class="fila-lat${filtro.has(k) ? ' on' : filtro.size ? ' off' : ''}${n ? '' : ' cero'}${o.municipio === undefined ? ' zl' : ''}" data-k="${esc(k)}"><span>${esc(o.txt)}</span><b>${n}</b></button>`;
   }).join('') + '</div>'
     + bloqueCircuitos()
+    + '<div class="circ-lat"><div class="tit">Solicitante</div><div class="lista-lat">' + SOL_GRUPOS.map(g => {
+      const n = abMuni.filter(r => grupoSol(r) === g).length;
+      return `<button type="button" class="fila-lat${filtroSol.has(g) ? ' on' : filtroSol.size ? ' off' : ''}${n ? '' : ' cero'}" data-sol="${esc(g)}"><span>${esc(g)}</span><b>${n}</b></button>`;
+    }).join('') + '</div></div>'
     + `<div class="ref-lat">${['sin_asignar', 'asignado'].map(e => `<span><i style="background:var(${ESTADOS[e].css})"></i>${ESTADOS[e].n}</span>`).join('')}` + '</div>';
   $('lateral').querySelectorAll('button[data-turno]').forEach(b => b.onclick = () => alternarTurno(+b.dataset.turno));
   $('lateral').querySelectorAll('button[data-zonas]').forEach(b => b.onclick = alternarZonas);
-  $('lateral').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => {
-    const [servicio, municipio] = b.dataset.k.split('|');
-    filtro = b.dataset.k === actual ? null : servicio === 'Zona Limpia' ? { servicio } : { servicio, municipio };
+  const alternar = (set, k) => () => {
+    set.has(k) ? set.delete(k) : set.add(k);
     recSel = null; mapa.closePopup();
     dibujarMapa(); encuadrarFiltro();
-  });
+  };
+  $('lateral').querySelectorAll('button[data-k]').forEach(b => b.onclick = alternar(filtro, b.dataset.k));
+  $('lateral').querySelectorAll('button[data-sol]').forEach(b => b.onclick = alternar(filtroSol, b.dataset.sol));
 
   const lista = ab.filter(pasaFiltro);
 
@@ -704,7 +717,7 @@ function bloqueCircuitos() {
   const por = CapaCircuitos.DATA.porTurno, zonas = CapaCircuitos.DATA.zonas;
   if (!por && !zonas && !turnosErr && !zonasErr) return '';   // todavía leyendo
   const btn = (attr, on, color, txt, n) => `<button type="button" class="btn-turno${on ? ' on' : ''}" ${attr} aria-pressed="${on}" style="--c:${color}"><span><i></i>${txt}</span><b>${n}</b></button>`;
-  let h = '<div class="circ-lat"><div class="tit">Capas</div><div class="botones">';
+  let h = '<div class="circ-lat"><div class="tit">Circuitos ZL</div><div class="botones">';
   if (por) h += CapaCircuitos.TURNOS.map((t, i) => btn(`data-turno="${i}"`, turnosOn.has(i), CapaCircuitos.COLOR_TURNO[i], t, por[i].size)).join('');
   if (zonas) h += btn('data-zonas="1"', zonasOn, CapaCircuitos.COLOR_ZONAS, 'Zonas', zonas.length);
   h += '</div>';
@@ -789,7 +802,7 @@ function recursosTodos() {
 // Los de un servicio y, en Municipio, de un municipio
 const recursosDe = (servicio, mun) => (recursosTodos() || []).filter(p => servicioRec(p) === servicio && (servicio !== 'Municipio' || munRec(p) === mun));
 // Los que se ven en el mapa (17/11 noche, a pedido): sin filtro, todos; Zona Limpia, solo los de ZL; un municipio, solo los de Reclamos de ese municipio
-const recursosFiltro = () => !filtro ? recursosTodos() : recursosDe(filtro.servicio, filtro.municipio);
+const recursosFiltro = () => !filtro.size ? recursosTodos() : [...filtro].flatMap(k => { const [s, m] = k.split('|'); return recursosDe(s, m); });
 const colorRec = () => COLOR_REC.con;   // todos en verde (17/11, a pedido)
 // Nombre de las unidades de la base que no están en la asistencia: sin el sufijo repetido ("-Ciemsa2") y con la errata corregida
 const nombreFuera = n => String(n || '').replace(/-\s*(ciemsa|rosado|polticor|baderey)\d+$/i, '').replace(/^Trasnportista/i, 'Transportista').trim();
