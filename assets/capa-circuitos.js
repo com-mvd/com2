@@ -122,7 +122,8 @@
     const linea = html.slice(i + 'const TASKS = '.length, html.indexOf('\n', i));   // TASKS va en una sola línea (build.py)
     const tareas = JSON.parse(linea.trim().replace(/;$/, ''));
     const vistas = new Set(), zonas = [];
-    for (const t of tareas) for (const z of t.zonas || []) {
+    // Solo las tareas de tipo ZONAS (03/12, a pedido): las de tipo BARRIOS también traen contornos y no van en esta capa
+    for (const t of tareas) if (String(t.tipo || '').trim().toUpperCase() === 'ZONAS') for (const z of t.zonas || []) {
       const nombre = String(z.name || t.tarea || '').trim(), coords = (z.coords || []).filter(p => Array.isArray(p) && p.length === 2);
       const k = nombre + '|' + coords.length + '|' + (coords[0] || '');
       if (coords.length < 3 || vistas.has(k)) continue;
