@@ -103,6 +103,26 @@ h2{font-size:15px;font-weight:700}
 .ref-lat i{width:8px;height:8px;border-radius:50%}
 .ref-lat i.cuad{border-radius:3px}
 .ref-lat .ref-sep{height:1px;background:var(--linea);margin:3px 0}
+/* Barra lateral más compacta (03/12, a pedido): municipios, circuitos, solicitante y referencia entran sin desplazar */
+.lateral{padding:8px 8px}
+.lista-lat{gap:1px}
+.fila-lat{padding:4px 8px;font-size:13px}
+.fila-lat b{font-size:13px}
+.fila-lat.zl{margin-bottom:4px}
+.circ-lat{margin-top:7px;padding-top:7px}
+.circ-lat .tit{font-size:10.5px;margin:0 2px 4px}
+.circ-lat .botones{gap:3px}
+.btn-turno{padding:3px 9px;font-size:12.5px}
+.ref-lat{flex-direction:row;flex-wrap:wrap;gap:4px 12px;padding:7px 6px 0;font-size:11px}
+@media (min-width:701px) and (max-height:720px){   /* notebooks: más apretado todavía */
+  .fila-lat{padding:2px 8px;font-size:12.5px}
+  .fila-lat b{font-size:12.5px}
+  .fila-lat.zl{margin-bottom:3px}
+  .btn-turno{padding:1px 9px;font-size:12px}
+  .circ-lat{margin-top:5px;padding-top:5px}
+  .circ-lat .tit{margin-bottom:3px}
+  .ref-lat{padding-top:5px}
+}
 /* Recursos del municipio elegido (como en el Mapa de monitoreo) */
 .tit-rec{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin:14px 4px 6px}
 .lista-rec{display:flex;flex-direction:column;gap:2px}
@@ -717,7 +737,7 @@ function bloqueCircuitos() {
   const por = CapaCircuitos.DATA.porTurno, zonas = CapaCircuitos.DATA.zonas;
   if (!por && !zonas && !turnosErr && !zonasErr) return '';   // todavía leyendo
   const btn = (attr, on, color, txt, n) => `<button type="button" class="btn-turno${on ? ' on' : ''}" ${attr} aria-pressed="${on}" style="--c:${color}"><span><i></i>${txt}</span><b>${n}</b></button>`;
-  let h = '<div class="circ-lat"><div class="tit">Circuitos ZL</div><div class="botones">';
+  let h = '<div class="circ-lat"><div class="tit">Circuitos Zona Limpia</div><div class="botones">';
   if (por) h += CapaCircuitos.TURNOS.map((t, i) => btn(`data-turno="${i}"`, turnosOn.has(i), CapaCircuitos.COLOR_TURNO[i], t, por[i].size)).join('');
   if (zonas) h += btn('data-zonas="1"', zonasOn, CapaCircuitos.COLOR_ZONAS, 'Zonas', zonas.length);
   h += '</div>';
