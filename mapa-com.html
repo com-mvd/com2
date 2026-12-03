@@ -60,7 +60,7 @@ html,body{height:100%;overflow:hidden}
 .barra > .barra-in{padding-inline:calc(var(--com2-borde) + 108px)}
 #mel{position:fixed;inset:var(--alto-barra) 0 0;background:var(--bg)}
 /* Paneles flotantes */
-.paneles{position:fixed;top:calc(var(--alto-barra) + 14px);left:14px;z-index:1000;width:340px;max-width:calc(100vw - 28px);display:grid;gap:14px}
+.paneles{position:fixed;top:calc(var(--alto-barra) + 14px);left:14px;z-index:1000;width:400px;max-width:calc(100vw - 28px);display:grid;gap:14px}
 .panel,.circuito-sel{background:var(--panel-fondo);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px}
 .panel-fila{display:flex;align-items:center;gap:8px}
 .capas{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-width:0}
@@ -72,7 +72,7 @@ html,body{height:100%;overflow:hidden}
 .fbar-field{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
 .fbar-lbl{font-size:10.5px;line-height:1;white-space:nowrap;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2)}
 #q{height:36px;font-size:12.5px;padding:0 9px;border-radius:11px;border:1px solid var(--border);background:var(--campo-fondo);width:100%;min-width:0}
-#q::placeholder{color:var(--text2)}
+#q::placeholder{color:var(--text2);font-size:11.5px}
 #q:focus{outline:2px solid var(--azul);border-color:var(--azul)}
 .btn-filt,.btn-min,.btn-soltar{border:1px solid var(--border);background:var(--campo-fondo);color:var(--text);cursor:pointer;flex-shrink:0}
 .btn-filt{height:36px;padding:0 13px;font-size:12px;font-weight:700;border-radius:11px}
@@ -134,7 +134,7 @@ html,body{height:100%;overflow:hidden}
     </div>
     <div class="search">
       <div class="fbar-field"><label class="fbar-lbl" for="q">Buscar dirección</label>
-        <input type="text" id="q" placeholder="Enlace de Google Maps" autocomplete="off"></div>
+        <input type="text" id="q" placeholder="Escribir dirección o enlace de Google Maps" autocomplete="off"></div>
       <button class="btn-filt" id="btn-q" type="button">Buscar</button>
       <button class="btn-filt sec" id="btn-x" type="button" title="Quitar el marcador de búsqueda">✕</button>
     </div>
@@ -170,8 +170,11 @@ let circSel = '';
 /* ── mapa ── */
 const map=L.map('mel',{preferCanvas:false,zoomControl:false,zoomSnap:.5,zoomDelta:.5,wheelPxPerZoomLevel:140,attributionControl:false,maxZoom:20});
 L.control.zoom({position:'bottomright'}).addTo(map);
-const urlCarto=()=>`https://{s}.basemaps.cartocdn.com/${temaOscuro()?'dark_all':'light_all'}/{z}/{x}/{y}{r}.png?key=cb1_4dpf_1_b2ca9299be611862d5d23c88`;
-const fondo=L.tileLayer(urlCarto(),{subdomains:'abcd',maxZoom:20,maxNativeZoom:20}).addTo(map);
+// 03/12, a pedido: nombres de calles con cualquier zoom. Con esta clave, CARTO trae los nombres solo hasta la tesela 16
+// (desde la 17 vienen sin nombres). El fondo usa teselas @2x de un zoom menos dibujadas a 512 px (texto más grande) y no
+// pide teselas más allá de la 16 (maxNativeZoom 17 menos el zoomOffset): con más zoom se agrandan esas, con sus nombres.
+const urlCarto=()=>`https://{s}.basemaps.cartocdn.com/${temaOscuro()?'dark_all':'light_all'}/{z}/{x}/{y}@2x.png?key=cb1_4dpf_1_b2ca9299be611862d5d23c88`;
+const fondo=L.tileLayer(urlCarto(),{subdomains:'abcd',maxZoom:20,maxNativeZoom:17,tileSize:512,zoomOffset:-1}).addTo(map);
 const toLL=polys=>polys.map(p=>p.map(r=>r.map(c=>[c[1],c[0]])));
 map.createPane('munPane').style.zIndex=380;
 map.createPane('circPane').style.zIndex=385;
@@ -311,7 +314,8 @@ function elegirCirc(c,fit){
   circSel=c;
   render(fit!==false);
 }
-function limpiarSel(){circSel='';render(false);}
+// 03/12, a pedido: al soltar el circuito vuelve a la vista de todo Montevideo
+function limpiarSel(){circSel='';render(false);irVistaInicial();}
 function encuadrarCircuito(puntos){
   const bounds=L.latLngBounds(puntos);
   if(circPoly[circSel])bounds.extend(circPoly[circSel].getBounds());
@@ -510,15 +514,41 @@ function irA(lat,lng){
   if(circ&&circSel!==circ)elegirCirc(circ,false);
   centrarEnZonaLibre([lat,lng],Math.max(map.getZoom(),17.5));
 }
-function buscar(){
-  // Solo enlaces de Google Maps (01/12, a pedido): la búsqueda por dirección escrita daba resultados raros.
-  const t=q.value.trim();if(!t)return;
-  if(/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(t)){toast('Es un enlace corto de Google Maps: abrilo en el navegador y copiá el enlace largo de la barra.');return}
-  const c=/^https?:\/\//i.test(t)?parsearCoord(t):null;
-  if(!c){toast('Pegá un enlace de Google Maps (el de la barra del navegador, con el punto en Montevideo).');return}
-  irA(c[0],c[1]);
+// 03/12, a pedido: también dirección escrita (OpenStreetMap, solo dentro de Montevideo) y enlace corto de Google Maps
+// (lo abre la función ubicacion_de_maps de Supabase, sql/46, como en Reclamos Coordinación).
+async function direccionEscrita(t){
+  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=uy&bounded=1&viewbox=-56.45,-34.70,-56.00,-34.95&accept-language=es&q='
+    +encodeURIComponent(/montevideo/i.test(t)?t:t+', Montevideo');
+  const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);
+  const [x]=await r.json();
+  const lat=parseFloat(x?.lat),lng=parseFloat(x?.lon);
+  return x&&enMdeo(lat,lng)?[lat,lng]:null;
+}
+async function enlaceCorto(t){
+  const {data,error}=await COM2.sb.rpc('ubicacion_de_maps',{enlace:t});
+  if(error){console.warn('Enlace corto:',error);return null;}   // enlace roto o que no lleva a un punto
+  const lat=+data?.lat,lng=+data?.lng;
+  return Number.isFinite(lat)&&Number.isFinite(lng)&&enMdeo(lat,lng)?[lat,lng]:null;
+}
+let buscando=false;
+async function buscar(){
+  const t=q.value.trim();if(!t||buscando)return;
+  const btn=document.getElementById('btn-q');
+  buscando=true;btn.disabled=true;btn.textContent='Buscando…';
+  try{
+    let c;
+    if(/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(t))c=await enlaceCorto(t);
+    else if(/^https?:\/\//i.test(t))c=parsearCoord(t);
+    else c=parsearCoord(t)||await direccionEscrita(t);
+    if(!c){toast(/^https?:\/\//i.test(t)?'No se pudo ubicar el enlace en Montevideo.':'No se encontró esa dirección en Montevideo. Probá con calle y número, o pegá un enlace de Google Maps.');return}
+    irA(c[0],c[1]);
+  }catch(e){
+    console.warn('Buscar:',e);
+    toast('No se pudo buscar en este momento. Probá de nuevo.');
+  }finally{buscando=false;btn.disabled=false;btn.textContent='Buscar';}
 }
 document.getElementById('btn-q').onclick=buscar;
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buscar();}});
 document.getElementById('btn-x').onclick=()=>{capaBus.clearLayers();q.value=''};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&circSel)limpiarSel()});
 

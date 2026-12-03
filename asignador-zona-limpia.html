@@ -1487,6 +1487,7 @@ const T_REC = 'zona_limpia_asignador_recursos';          // diferencias de recur
 const T_PLAN = 'zona_limpia_asignador_plan';             // asignaciones del día
 const T_GOL = 'zona_limpia_asignador_gol';               // última base que se cargó para el equipo
 const ROLES_EDITAN = ['auxiliar', 'sup_gral', 'admin'];  // mismos roles que editan la planilla del Semáforo
+const ROLES_RECURSOS = ['sup_gral', 'admin'];            // 03/12, a pedido: la tabla de Recursos solo la edita Sup Gral (sql/53)
 const DIA = 24 * 3600e3, DESFASE = 3 * 3600e3;           // las fechas de las bases son segundos de reloj de Montevideo
 const TURNOS = ['Matutino', 'Vespertino', 'Nocturno'];
 const MUNIS = ['A', 'C', 'CH', 'D', 'E', 'F', 'G'];      // el municipio B no se asigna
@@ -1568,8 +1569,9 @@ const S = { fecha: fechaMontevideo(), vista: 'turno', turno: null, inv: null, zl
   golRevision: -1, golActualizada: null, golVence: 0, golConsultando: false, golError: '',
   quitar: 1,            // días previos que se descuentan además de hoy
   completo: 80, golRojo: 100, golNegro: 170, gap: 5, seleccionesGol: new Map(), munSel: [],
-  puedeEditar: false, diaOk: false };
+  puedeEditar: false, editaRecursos: false, diaOk: false };
 const edita = () => S.puedeEditar && S.diaOk && !pendientes && !leyendo;
+const editaRec = () => edita() && S.editaRecursos && S.planillaOk;
 const golVigente = () => S.gol && Date.now() < S.golVence;
 const puedeAsignar = () => edita() && !S.importando && S.planillaOk && S.zl && S.inv && golVigente() && S.fecha === fechaMontevideo();
 
@@ -1904,11 +1906,11 @@ function vBloques() {
     </div></div></div>`;
 }
 function vRecursos() {
-  const ed = edita() && S.planillaOk;
+  const ed = editaRec();
   const pesos = MUNIS.map(m => 5 + Math.min(10, Math.max(...TURNOS.map(t => R[t]?.[m]?.length || 0))));
   const totalPeso = pesos.reduce((total, peso) => total + peso, 0);
   const todas = [...new Set(TURNOS.flatMap(t => Object.values(R[t] || {}).flat()))].sort(natCmp);
-  const nota = !S.puedeEditar ? 'Solo lectura: los recursos los editan auxiliar, sup. gral y admin.'
+  const nota = !S.editaRecursos ? 'Solo lectura: los recursos los edita Sup. Gral.'
     : !S.diaOk || !S.planillaOk ? 'La edición requiere los recursos del día y la planilla de circuitos.' : '';
   return `<div class="portada"><div class="recursos-panel">
   ${nota ? `<p class="source-status">${nota}</p>` : ''}
@@ -2101,7 +2103,7 @@ document.addEventListener('click', e => {
     return;
   }
   const rm = e.target.closest('[data-rm]');
-  if (rm) { if (!edita() || !S.planillaOk) return; const [t, m, ...r] = rm.dataset.rm.split('|'); cambiarRecurso(t, m, r.join('|'), true); guardarRecursos(); return; }
+  if (rm) { if (!editaRec()) return; const [t, m, ...r] = rm.dataset.rm.split('|'); cambiarRecurso(t, m, r.join('|'), true); guardarRecursos(); return; }
   const del = e.target.closest('[data-del]');
   if (del) { const p = PLAN[+del.dataset.del]; if (p) quitarAsignacionGuardada(p); return; }
   const directo = e.target.closest('[data-asignar-gol]');
@@ -2138,7 +2140,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target, id = t.id;
-  if (t.dataset.add) { const v = t.value.trim(), [tu, m] = t.dataset.add.split('|'); if (v && edita() && S.planillaOk) { cambiarRecurso(tu, m, v, false); guardarRecursos(); } return; }
+  if (t.dataset.add) { const v = t.value.trim(), [tu, m] = t.dataset.add.split('|'); if (v && editaRec()) { cambiarRecurso(tu, m, v, false); guardarRecursos(); } return; }
   if (t.classList.contains('camion-sel')) {
     elegirRecurso(t, t.value);
     return;
@@ -2165,16 +2167,16 @@ document.addEventListener('change', async e => {
 // Mover una empresa de una celda (turno y municipio) a otra, arrastrándola
 let arrastrando = null;
 document.addEventListener('dragstart', e => {
-  const g = e.target.closest?.('[data-mv]'); if (!g || !edita() || !S.planillaOk) return;
+  const g = e.target.closest?.('[data-mv]'); if (!g || !editaRec()) return;
   arrastrando = g.dataset.mv; e.dataTransfer.effectAllowed = 'move';
   try { e.dataTransfer.setData('text/plain', arrastrando); } catch {}
 });
 document.addEventListener('dragover', e => {
-  const c = e.target.closest?.('[data-celda]'); if (!c || !arrastrando || !edita() || !S.planillaOk) return;
+  const c = e.target.closest?.('[data-celda]'); if (!c || !arrastrando || !editaRec()) return;
   e.preventDefault(); document.querySelectorAll('.celda.sobre').forEach(x => { if (x !== c) x.classList.remove('sobre'); }); c.classList.add('sobre');
 });
 document.addEventListener('drop', e => {
-  const c = e.target.closest?.('[data-celda]'); if (!c || !arrastrando || !edita() || !S.planillaOk) return;
+  const c = e.target.closest?.('[data-celda]'); if (!c || !arrastrando || !editaRec()) return;
   e.preventDefault();
   const [t0, m0, ...r] = arrastrando.split('|'), emp = r.join('|'), [t1, m1] = c.dataset.celda.split('|');
   arrastrando = null;
@@ -2243,6 +2245,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
   S.puedeEditar = ROLES_EDITAN.includes(perfil.rol);
+  S.editaRecursos = ROLES_RECURSOS.includes(perfil.rol);
   let [t, v] = location.hash.slice(1).split('/');
   if (!location.hash && performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
     try { ({ t, v } = JSON.parse(sessionStorage.getItem('azl2.nav')) || {}); } catch {}
