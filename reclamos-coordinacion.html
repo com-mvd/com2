@@ -1550,19 +1550,21 @@ const horaInforme = s => s ? fechaInforme(s) + ' ' + s.slice(11, 16) : '';
 // Texto compatible con Helvetica (09/12, a pedido).
 const textoPdfInforme = s => String(s ?? '').normalize('NFC').replace(/[^\n\r\t\x20-\x7e\xa0-\xff€‘’“”–—…]/gu, '');
 
+// Qué entra al informe del día D (09/12, a pedido, para no mostrar lapsos largos sin atender): todo lo ingresado en D, y
+// de lo ingresado el día anterior, lo resuelto en D y lo que sigue abierto. Nada más viejo. Los 4 indicadores salen de esos mismos.
 function datosInforme(dia) {
   const estados = ['resuelto', 'asignado', 'sin_asignar'];   // 09/12, a pedido: en la tabla, primero lo resuelto
-  const ingresados = recs.filter(r => campo(r.pedido).slice(0, 10) === dia);
-  const resueltos = recs.filter(r => campo(r.resuelto).slice(0, 10) === dia);
-  const sinAsignar = recs.filter(r => r.estado === 'sin_asignar');
-  const asignados = recs.filter(r => r.estado === 'asignado');
-  const detalle = [...new Set([...sinAsignar, ...asignados, ...resueltos])]
+  const antes = new Date(ms(dia) - 86400000).toISOString().slice(0, 10);
+  const diaDe = s => campo(s).slice(0, 10);
+  const detalle = recs.filter(r => diaDe(r.pedido) === dia
+      || (diaDe(r.pedido) === antes && (diaDe(r.resuelto) === dia || r.estado !== 'resuelto')))
     .sort((a, b) => estados.indexOf(a.estado) - estados.indexOf(b.estado) || ms(b.pedido) - ms(a.pedido) || b.id - a.id);
+  const cuantos = f => detalle.filter(f).length;
   const tarjetas = [
-    ['Ingresados', ingresados.length, '#193563'],
-    ['Resueltos', resueltos.length, ESTADOS.resuelto.claro],
-    ['Sin asignar', sinAsignar.length, ESTADOS.sin_asignar.claro],
-    ['Asignados', asignados.length, ESTADOS.asignado.claro],
+    ['Ingresados', cuantos(r => diaDe(r.pedido) === dia), '#193563'],
+    ['Resueltos', cuantos(r => diaDe(r.resuelto) === dia), ESTADOS.resuelto.claro],
+    ['Sin asignar', cuantos(r => r.estado === 'sin_asignar'), ESTADOS.sin_asignar.claro],
+    ['Asignados', cuantos(r => r.estado === 'asignado'), ESTADOS.asignado.claro],
   ];
   return { detalle, tarjetas };
 }
