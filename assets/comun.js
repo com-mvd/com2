@@ -210,9 +210,66 @@
     conectarTema(el.querySelector('.tema-btn'));
   }
 
+  const domListo = f => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', f, { once: true }) : f();
+
+  let solicitarAlineacion;
+  // 15/12: alinea la barra azul con el ancho del contenido que hay debajo.
+  function alinearBarra() {
+    if (solicitarAlineacion) return solicitarAlineacion();
+
+    const barraAzul = document.querySelector('header.barra, #barra');
+    const envolturas = document.querySelectorAll('main.wrap, body > .wrap');
+    if (!barraAzul || !envolturas.length) return;
+
+    let contenido = null;
+    let pendiente = false;
+    const redimension = window.ResizeObserver ? new ResizeObserver(() => solicitarAlineacion()) : null;
+
+    solicitarAlineacion = () => {
+      if (pendiente) return;
+      pendiente = true;
+      requestAnimationFrame(() => {
+        pendiente = false;
+        let visible = null;
+        let rect;
+        for (const envoltura of envolturas) {
+          rect = envoltura.getBoundingClientRect();
+          if (rect.width > 0) {
+            visible = envoltura;
+            break;
+          }
+        }
+        if (contenido !== visible) {
+          if (contenido) redimension?.unobserve(contenido);
+          contenido = visible;
+          if (contenido) redimension?.observe(contenido);
+        }
+        if (!contenido) {
+          barraAzul.style.removeProperty('--com2-borde');
+          return;
+        }
+
+        const { paddingLeft, paddingRight } = getComputedStyle(contenido);
+        const izquierda = parseFloat(paddingLeft);
+        if (rect.width - izquierda - parseFloat(paddingRight) < 720) {
+          barraAzul.style.removeProperty('--com2-borde');
+        } else {
+          barraAzul.style.setProperty('--com2-borde', Math.round(rect.left + izquierda) + 'px');
+        }
+      });
+    };
+
+    window.addEventListener('resize', solicitarAlineacion);
+    const cambios = new MutationObserver(solicitarAlineacion);
+    const atributos = { attributeFilter: ['hidden', 'class'] };
+    cambios.observe(document.body, atributos);
+    for (const envoltura of envolturas) cambios.observe(envoltura, atributos);
+    solicitarAlineacion();
+  }
+  domListo(alinearBarra);
+
   // ── Pantalla de carga (13/11): la misma en todas las páginas, debajo de la barra azul (assets/carga.css) ──
   // Usa <div class="com2-carga" id="com2-carga"> del HTML (o el elemento o id que se le pase).
-  const domListo = f => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', f, { once: true }) : f();
   const cajaCarga = c => typeof c === 'string' || !c ? document.getElementById(c || 'com2-carga') : c;
   const carga = {
     mostrar(texto = 'Cargando información', c) {
@@ -269,5 +326,5 @@
   });
 
   window.COM2 = { URL, KEY, sb, ROL_NOMBRE, PANEL_NOMBRE, PANELES, ROLES_SUPERVISION, esc, perfil, perfilGuardado, panelInicial, barra, guardar, leer, icono,
-    usuarioEnBarra, tema, ponerTema, carga };
+    usuarioEnBarra, alinearBarra, tema, ponerTema, carga };
 })();
