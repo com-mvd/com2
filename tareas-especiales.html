@@ -1,0 +1,2193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>COM 2</title>
+  <link rel="icon" href="assets/logo-ciemsa.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+  <link rel="stylesheet" href="assets/barra.css?v=202611171930">
+  <link rel="stylesheet" href="assets/carga.css">
+  <style>
+    :root {
+      --bg:#F7F6F3; --card:#FFFFFF; --border:#E6E2DA;
+      --text:#1A1714; --text2:#5F5A54; --text3:#9A948C;
+      --azul:#1b3f74; --rojo:#c0392b; --verde:#1baf7a; --ambar:#b7791f;
+      --shadow:0 4px 20px rgba(26,23,20,.05),0 1px 3px rgba(26,23,20,.05);
+      --marino:#0f172a; --tab-fg:#c7d5ea; --blanco:#fff;
+      --barra-fondo:linear-gradient(135deg,#162a4d 0%,#193563 55%,#1b3f74 100%);
+      --btn-fondo:linear-gradient(135deg,#0f172a 0%,#16213e 55%,#1b3f74 100%);
+      --celeste:#e1effa; --rosa:#f7e5ed; --verde-suave:#e3f2e7; --amarillo:#f9f1d7; --gris:#eeece9;
+      --rojo-suave:#f9e1e0; --naranja:#fce9df; --azul-suave:#e1ecfa; --parcial:#edf6da;
+      --c-celeste:#235f80; --c-azul:#27599a; --c-verde:#226444; --c-parcial:#49651e;
+      /* Estados de las tareas: gris sin asignar, amarillo por iniciar, naranja en proceso, verde realizada, rojo no realizada */
+      --est-gris:#ece9e4; --est-amarillo:#fbeeb4; --est-naranja:#fcdcc4; --est-verde:#dcf0e2; --est-rojo:#f8cdc9;
+      --c-est-gris:#5f5a54; --c-est-amarillo:#7a5a00; --c-est-naranja:#9c430c; --c-est-verde:#1f6340; --c-est-rojo:#a1150c;
+      --p-gris:#a8a29a; --p-amarillo:#efbd1f; --p-naranja:#ee7d2c; --p-verde:#2fae6a; --p-rojo:#d81e12;
+    }
+    :root[data-theme="dark"] {
+      --bg:#1e2126; --card:#272b31; --border:#3b4048;
+      --text:#ECEAE6; --text2:#B3ADA5; --text3:#857F77;
+      --azul:#7fa2dc; --rojo:#ff8b7e; --verde:#4fd1a0; --ambar:#e3b25a;
+      --shadow:0 4px 20px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3);
+      --celeste:#233748; --rosa:#432f40; --verde-suave:#233c31; --amarillo:#433a26; --gris:#31353b;
+      --rojo-suave:#452828; --naranja:#462e22; --azul-suave:#263951; --parcial:#36462a;
+      --c-celeste:#9ccee9; --c-azul:#b4cdf8; --c-verde:#83dcb2; --c-parcial:#c4e297;
+      --est-gris:#363a40; --est-amarillo:#4a3f17; --est-naranja:#52301b; --est-verde:#21402f; --est-rojo:#5a1f1c;
+      --c-est-gris:#c9c4bd; --c-est-amarillo:#f3d579; --c-est-naranja:#f7ad7a; --c-est-verde:#8fe0b6; --c-est-rojo:#ff9d92;
+      color-scheme:dark;
+    }
+    * { box-sizing:border-box }
+    [hidden] { display:none!important }
+    html { scrollbar-width:none; background:var(--bg) }
+    html::-webkit-scrollbar { display:none }
+    body { margin:0; min-height:100vh; color:var(--text); background:var(--bg); font:15px 'DM Sans',system-ui,sans-serif }
+    button,input,select,textarea { font:inherit; color:inherit }
+    a { color:var(--azul) }
+    h2,h3,p { margin:0 }
+    button:focus-visible, summary:focus-visible { outline:2px solid var(--azul); outline-offset:2px }
+    .wrap { max-width:1920px; margin:auto; padding:14px clamp(16px,2.5vw,32px) 40px; display:grid; gap:14px }
+    .wrap > *, .card { min-width:0 }
+    .panel,.stack { display:grid; gap:14px }
+    .card { padding:16px; background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow) }
+    .sec-t { font-size:15px; font-weight:700; margin-bottom:12px }
+    .bar,.actions,.field-pair { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+    .bar { gap:10px }
+    .status { justify-self:end; padding-inline:8px; color:var(--text2); font-size:12px }
+    .status:empty { position:absolute; padding:0 }
+    .status.error { color:var(--rojo) }
+    .btn { border:1px solid transparent; border-radius:11px; padding:9px 15px; background:var(--btn-fondo); color:var(--blanco); font-weight:700; cursor:pointer }
+    .btn.sec { color:var(--text); background:var(--card); border-color:var(--border) }
+    .btn.danger { color:var(--rojo) }
+    .btn.sm { padding:5px 8px; font-size:12px; border-radius:8px }
+    .btn:disabled { opacity:.55; cursor:default }
+    .in,.sel { width:100%; min-width:0; border:1px solid var(--border); border-radius:11px; background:var(--card); padding:9px 11px }
+    .in:focus,.sel:focus { outline:none; border-color:var(--azul); box-shadow:0 0 0 3px color-mix(in srgb,var(--azul) 14%,transparent) }
+    /* Desplegables con el estilo de COM 2: sin la flecha del navegador, flecha propia y texto de relleno gris */
+    .sel { appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:30px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%239A948C' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; background-size:12px }
+    .sel:hover { border-color:color-mix(in srgb,var(--azul) 45%,var(--border)) }
+    .sel:has(option[value=""]:checked) { color:var(--text3) }
+    .sel option { background:var(--card); color:var(--text) }
+    /* Desplegable propio (en lugar de la lista del navegador): tarjeta redondeada, opciones con su color y sin barra visible */
+    .desplegable { position:fixed; z-index:3000; width:max-content; display:grid; grid-template-rows:auto minmax(0,1fr); gap:6px; padding:6px;
+      border:1px solid var(--border); border-radius:14px; background:var(--card); box-shadow:0 14px 40px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.08) }
+    .desplegable .in { padding:8px 10px; font-size:13px }
+    .desplegable-lista { display:grid; gap:3px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none }
+    .desplegable-lista::-webkit-scrollbar { display:none }
+    .desplegable .op { display:flex; align-items:center; gap:8px; width:100%; padding:8px 11px; border:0; border-radius:9px;
+      background:transparent; color:var(--text); font-size:12.5px; font-weight:600; text-align:left; white-space:nowrap; cursor:pointer }
+    .desplegable .op:hover,.desplegable .op:focus-visible { outline:none; background:color-mix(in srgb,var(--azul) 9%,var(--card)) }
+    .desplegable .op[aria-selected="true"] { box-shadow:inset 0 0 0 2px var(--azul) }
+    .desplegable .op.vacia { color:var(--text3); font-weight:500 }
+    .desplegable .op:is(.gris,.amarillo,.naranja,.verde,.rojo) { background:var(--bg-c); color:var(--c); font-weight:700 }
+    .desplegable .op:is(.gris,.amarillo,.naranja,.verde,.rojo):hover { filter:brightness(.96) }
+    .desplegable .op:is(.gris,.amarillo,.naranja,.verde,.rojo)::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--p); flex:none }
+    .desplegable .op.gris { --bg-c:var(--est-gris); --c:var(--c-est-gris); --p:var(--p-gris) }
+    .desplegable .op.amarillo { --bg-c:var(--est-amarillo); --c:var(--c-est-amarillo); --p:var(--p-amarillo) }
+    .desplegable .op.naranja { --bg-c:var(--est-naranja); --c:var(--c-est-naranja); --p:var(--p-naranja) }
+    .desplegable .op.verde { --bg-c:var(--est-verde); --c:var(--c-est-verde); --p:var(--p-verde) }
+    .desplegable .op.rojo { --bg-c:var(--est-rojo); --c:var(--c-est-rojo); --p:var(--p-rojo) }
+    .check { display:inline-flex; align-items:center; gap:6px; cursor:pointer }
+    input[type="checkbox"] { accent-color:var(--azul); flex:none }
+    .cats { position:sticky; top:calc(62px + env(safe-area-inset-top)); z-index:1100; display:flex; gap:6px; padding:6px; border-radius:14px; background:var(--barra-fondo); box-shadow:var(--shadow); overflow-x:auto; scrollbar-width:none; justify-content:safe center }
+    .cats button { min-height:40px; padding:7px 14px; display:inline-flex; align-items:center; gap:8px; border:0; border-radius:10px; color:var(--tab-fg); background:transparent; white-space:nowrap; font-size:13.5px; font-weight:700; cursor:pointer }
+    .cats button:hover { color:var(--blanco) }
+    .cats button.on { background:var(--blanco); color:var(--marino) }
+    .cats svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+    /* Número de pendientes en la pestaña, como en Monitoreo de plantas */
+    .cats .cuenta { display:inline-block; min-width:20px; margin-left:-2px; padding:1px 6px; border-radius:10px; background:#f59e0b; color:#1A1714;
+      font-size:12px; font-weight:700; text-align:center; line-height:1.4 }
+    .notice { padding:10px 14px; border:1px dashed var(--border); border-radius:11px; color:var(--text2); font-size:13px }
+    .small,.empty { font-size:13px; color:var(--text2) }
+    .empty { text-align:center; padding:18px }
+    .empty .btn { margin-top:12px }
+    .error { color:var(--rojo); font-size:13px; font-weight:700 }
+    .kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px }
+    .fila-kpis { display:grid; grid-template-columns:170px minmax(0,1fr) 150px; gap:10px }
+    .kpi-fecha { display:grid; align-content:start }
+    .tabla tr.con-error > td { background:var(--rojo-suave) }
+    .tabla tr.con-error > td:first-child { box-shadow:inset 3px 0 0 var(--rojo),inset 0 -1px 0 var(--linea) }
+    .cierre { justify-content:center; padding-top:4px }
+    .problemas { display:grid; gap:6px }
+    .problemas .btn { display:grid; gap:2px; text-align:left; white-space:normal }
+    .problemas .btn span { font-weight:400; color:var(--rojo) }
+    .kpi { padding:12px 15px; border:1px solid var(--border); border-radius:14px; background:var(--card); box-shadow:var(--shadow) }
+    button.kpi { display:grid; align-content:start; text-align:left; cursor:pointer }
+    button.kpi[aria-pressed="true"] { border-color:var(--azul); background:color-mix(in srgb,var(--azul) 10%,var(--card)) }
+    /* Después de button.kpi para que el centrado le gane al align-content:start de los indicadores */
+    button.kpi.kpi-boton { align-content:center; justify-items:center; text-align:center; line-height:1.5 }
+    .kpi-t { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text2) }
+    .kpi-n { display:block; margin-top:4px; font-size:28px; font-weight:700; font-variant-numeric:tabular-nums }
+    .field { display:grid; gap:5px; align-content:start; font-size:13px; font-weight:600; min-width:0 }
+    .tabla-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:10px }
+    .tabla { width:100%; border-collapse:collapse; font-size:13px }
+    .tabla th,.tabla td { text-align:center; padding:8px 11px; border-bottom:1px solid var(--border); vertical-align:middle }
+    .tabla th { padding-block:14px; background:var(--bg); font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; white-space:nowrap }
+    .tabla td { background:var(--fila,var(--card)); color:var(--text2) }
+    .tabla tr > * + * { border-left:1px solid color-mix(in srgb,var(--border) 70%,transparent) }
+    .tabla tbody:last-child tr:last-child td { border-bottom:0 }
+    .tabla .shift td { background:var(--barra-fondo); color:var(--blanco); font-weight:700; letter-spacing:.05em }
+    .tabla .in,.tabla .sel { padding:6px 8px; font-size:12px; min-height:34px }
+    .tabla .in { text-align:center }
+    .tabla .sel { padding-right:24px; background-position:right 8px center; text-align:center; text-align-last:center; font-weight:600 }
+    .tabla .in[aria-invalid="true"] { border-color:var(--rojo); background:var(--rojo-suave) }
+    .editable { min-width:940px }
+    .jornada { min-width:1180px; table-layout:fixed }
+    /* Líneas que se vean sobre los colores de los bloques (también en modo oscuro). Van como sombra interna de cada celda
+       y no como borde: con la pantalla escalada (125 %) los bordes de 1 px quedaban en 0,8 px y se perdían tramos */
+    .jornada { --linea:color-mix(in srgb,var(--text) 26%,transparent); --linea-bloque:color-mix(in srgb,var(--text) 45%,transparent) }
+    .jornada tbody:not(.shift) td { border:0; box-shadow:inset 1px 0 0 var(--linea),inset 0 -1px 0 var(--linea) }
+    .jornada tbody:not(.shift) > tr:first-child > td { box-shadow:inset 1px 0 0 var(--linea),inset 0 -1px 0 var(--linea),inset 0 2px 0 var(--linea-bloque) }
+    .jornada .col-bloque { width:145px }
+    .tabla .actions { justify-content:center }
+    .jornada .col-municipio { width:85px }
+    .jornada.con-mensajes { min-width:1500px }
+    .jornada.con-mensajes .col-tarea { width:200px }
+    .jornada .col-detalle { width:200px }
+    .jornada .col-persona { width:220px }
+    .persona-fila { display:grid; gap:4px }
+    .persona-uno { display:flex; align-items:center; gap:5px }
+    .persona-uno .sel { flex:1; min-width:0 }
+    .tabla .btn.mas { flex:none; display:grid; place-items:center; width:24px; height:24px; min-height:0; padding:0; border-radius:50%; font-size:15px; line-height:1 }
+    .jornada .col-estado { width:285px }
+    .jornada .col-hora { width:92px }
+    .texto-largo { font-size:12.5px; color:var(--text2) }
+    .copiable { cursor:copy; border-radius:8px; outline-offset:-2px }
+    .copiable:hover { box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--azul) 35%,transparent) }
+    .copiable:focus-visible { outline:2px solid var(--azul) }
+    .aviso-copia { position:fixed; left:50%; bottom:28px; z-index:3000; transform:translate(-50%,12px); padding:10px 18px; border-radius:11px; background:var(--barra-fondo); color:var(--blanco); font-size:13.5px; font-weight:700; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:opacity .18s,transform .18s }
+    .aviso-copia.on { opacity:1; transform:translate(-50%,0) }
+    .sin-horas { --fila:var(--celeste) }
+    .terminada { --fila:var(--verde-suave) }
+    /* Bloques de la jornada y del formato: blanco y gris neutro intercalados */
+    .bloque-alterno { --fila:var(--gris) }
+    .sin-asignar { --fila:var(--rojo-suave) }
+    .iniciada,.falta-persona { --fila:var(--naranja) }
+    .task,.lines { white-space:pre-wrap; overflow-wrap:anywhere }
+    .task { color:var(--text); font-weight:700 }
+    .task + details { margin-top:6px }
+    .tipo { display:inline-block; padding:2px 7px; border-radius:99px; background:var(--card); color:var(--text2); font-size:10.5px; font-weight:700; overflow-wrap:anywhere }
+    .est { --bg-c:var(--est-gris); --c:var(--c-est-gris); --p:var(--p-gris); display:flex; align-items:center; justify-content:center; gap:5px; border-radius:99px; cursor:pointer;
+      background:var(--bg-c); color:var(--c); padding-left:9px; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--p) 45%,transparent) }
+    .est::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--p); flex:none }
+    /* El texto del estado se ve entero, sin "..." */
+    .tabla .est .sel { background-color:transparent; border-color:transparent; box-shadow:none; padding-left:0; padding-right:22px;
+      font-size:11.5px; font-weight:700; color:inherit; text-overflow:clip; text-align:center; text-align-last:center;
+      width:auto; field-sizing:content; flex:0 1 auto }
+    .est.amarillo,.sel option.amarillo { --bg-c:var(--est-amarillo); --c:var(--c-est-amarillo); --p:var(--p-amarillo) }
+    .est.naranja,.sel option.naranja { --bg-c:var(--est-naranja); --c:var(--c-est-naranja); --p:var(--p-naranja) }
+    .est.verde,.sel option.verde { --bg-c:var(--est-verde); --c:var(--c-est-verde); --p:var(--p-verde) }
+    .est.rojo,.sel option.rojo { --bg-c:var(--est-rojo); --c:var(--c-est-rojo); --p:var(--p-rojo) }
+    .sel option.gris { --bg-c:var(--est-gris); --c:var(--c-est-gris) }
+    .sel option:is(.gris,.amarillo,.naranja,.verde,.rojo) { background:var(--bg-c); color:var(--c); font-weight:700 }
+    /* Punto de color de referencia en los recuadros de arriba */
+    .punto { display:inline-block; width:9px; height:9px; margin-right:6px; border-radius:50%; vertical-align:0; background:var(--p) }
+    .punto.gris { --p:var(--p-gris) } .punto.amarillo { --p:var(--p-amarillo) } .punto.naranja { --p:var(--p-naranja) }
+    .punto.verde { --p:var(--p-verde) } .punto.rojo { --p:var(--p-rojo) }
+    .hora { display:grid; gap:4px }
+    .hora .in { font-variant-numeric:tabular-nums }
+    details > summary { cursor:pointer; color:var(--azul); font-weight:700; padding-block:4px }
+    details > .stack, details > .lines { margin-top:8px }
+    .map-link { display:inline-block; margin-top:5px }
+    .lines .map-link { display:inline; margin:0 }
+    .summary-text { padding:12px; background:var(--bg); border-radius:10px }
+    .pagination { justify-content:center }
+    dialog { width:min(560px,calc(100% - 32px)); max-height:85dvh; padding:16px; border:1px solid var(--border); border-radius:16px; background:var(--card); color:var(--text); box-shadow:var(--shadow) }
+    dialog::backdrop { background:color-mix(in srgb,var(--marino) 60%,transparent) }
+    .dialog-list { max-height:42vh; overflow:auto; display:grid; gap:5px }
+    .dialog-list label,.dialog-list button { padding:8px 10px; text-align:left; border-radius:8px; background:var(--bg) }
+    .dialog-list .check { min-height:36px }
+    .format-tabs .on { color:var(--azul); border-color:var(--azul) }
+    /* Formato como la hoja del día: se edita en la misma tabla */
+    .formato-tabla { min-width:1320px }
+    .formato-tabla .in,.formato-tabla .sel { font-size:12px; text-align:center; text-align-last:center }
+    .formato-tabla textarea.in { display:block; min-height:62px; resize:vertical; line-height:1.4 }
+    .formato-tabla .bloque .acciones-f { justify-content:center; margin-top:8px }
+    .formato-tabla .bloque .btn.sm { margin-top:6px }
+    .acciones-f { display:flex; flex-wrap:wrap; gap:4px; justify-content:center }
+    .acciones-f .btn.ico { width:28px; height:28px; min-height:0; padding:0; display:grid; place-items:center; font-size:14px; line-height:1 }
+    .acciones-f .btn.ico.danger { font-size:19px }
+    .dias-f { display:grid; grid-template-columns:repeat(4,auto); gap:3px; justify-content:center }
+    .dias-f label { cursor:pointer }
+    .dias-f input { position:absolute; opacity:0; pointer-events:none }
+    .dias-f span { display:block; min-width:34px; padding:3px 4px; border:1px solid var(--border); border-radius:7px; background:var(--card);
+      color:var(--text3); font-size:10px; font-weight:700 }
+    .dias-f input:checked + span { background:var(--azul); border-color:var(--azul); color:var(--blanco) }
+    .dias-f input:focus-visible + span { outline:2px solid var(--azul); outline-offset:1px }
+    .lista-f { min-width:760px }
+    .lista-f td { background:var(--card) }
+    .format-block { border:1px solid var(--border); border-radius:11px; padding:10px }
+    .format-block + .format-block { margin-top:8px }
+    .format-items { list-style:none; display:grid; gap:7px; padding:0; margin:0 }
+    .format-items li { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:7px 8px; background:var(--bg); border-radius:8px }
+    .format-grid { display:grid; gap:10px }
+    .format-grid textarea { resize:vertical; min-height:70px }
+    .format-grid fieldset { min-width:0; border:1px solid var(--border); border-radius:11px }
+    /* Asistencia como la hoja de la planilla: A–D para pegar y G–H con el resultado */
+    .hojas { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px; align-items:start }
+    .hoja-t { margin:0 0 6px; font-size:12px; font-weight:700; color:var(--text2); text-align:center }
+    .hoja-wrap { overflow:auto; max-height:72vh; border:1px solid var(--border); border-radius:10px; background:var(--card) }
+    .hoja { width:100%; border-collapse:collapse; table-layout:fixed; font-size:12.5px }
+    .hoja th,.hoja td { height:28px; padding:0 8px; border:1px solid color-mix(in srgb,var(--border) 85%,transparent); text-align:center; vertical-align:middle;
+      color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+    .hoja thead th { position:sticky; top:0; z-index:1; background:var(--bg); color:var(--text2); font-size:11px; font-weight:700 }
+    .hoja .num { width:46px; padding:0 4px; background:var(--bg); color:var(--text3); font-size:11px; font-weight:600 }
+    .hoja td:has(> .celda) { padding:0 }
+    .hoja .celda { display:block; width:100%; height:27px; padding:0 8px; border:0; border-radius:0; background:transparent; color:inherit; font:inherit; text-align:center }
+    .hoja .celda:focus { outline:2px solid var(--azul); outline-offset:-2px; background:var(--card) }
+    .hoja .celda[aria-invalid="true"] { background:var(--rojo-suave); color:var(--rojo); font-weight:700 }
+    .hoja .enc { font-weight:700; background:color-mix(in srgb,var(--bg) 60%,var(--card)) }
+    .hoja .horario { color:var(--text3) }
+    .hoja .res { font-weight:600 }
+    @media(max-width:900px) {
+      .kpis { grid-template-columns:repeat(3,minmax(0,1fr)) }
+      .hojas { grid-template-columns:1fr }
+    }
+    @media(max-width:720px) {
+      .wrap { padding-bottom:32px }
+      .btn,.in,.sel,.tabla .btn,.tabla .in,.tabla .sel,.dialog-list .check { min-height:40px }
+      .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+      .fila-kpis { grid-template-columns:1fr; gap:8px }
+      .kpi-n { font-size:24px }
+      .jornada,.jornada tbody,.jornada tr,.jornada td { display:block; width:100%; min-width:0 }
+      .jornada-wrap { border:0; overflow:visible }
+      .jornada thead,.jornada colgroup { display:none }
+      .jornada tbody:not(.shift) { margin:8px 0 12px; background:var(--fila); border:1px solid var(--border); border-radius:11px; overflow:hidden }
+      .jornada tr:not(.shift) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid var(--border); padding:8px 10px; gap:6px 8px }
+      .jornada tbody tr:first-child { border-top:0 }
+      .jornada td,.jornada tr > * + * { border:0; padding:0 }
+      .jornada tbody:not(.shift) td,.jornada tbody:not(.shift) > tr:first-child > td { box-shadow:none }
+      .jornada td::before { content:attr(data-label); display:block; font-size:10.5px; font-weight:700; text-transform:uppercase; margin-bottom:3px }
+      .jornada .shift td { padding:8px 10px; border-radius:8px }
+      .jornada :is(.bloque,.col-tarea,.mensaje-celda,.detalle-celda,.trabajadores,.estado) { grid-column:1/-1 }
+      .jornada .trabajadores { grid-row:2 }
+      .jornada tr.sub .trabajadores { grid-row:auto }
+    }
+  </style>
+</head>
+<body>
+  <header class="barra">
+    <a class="com2-marca com2-volver" href="./" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Volver</span></a>
+    <div class="barra-in"><div class="titulo"><span class="ico" aria-hidden="true">📋</span><h1>Tareas Especiales</h1></div></div>
+  </header>
+  <div class="com2-carga" id="com2-carga">
+    <div class="com2-rueda"></div>
+    <div class="com2-carga-t">Cargando información</div>
+  </div>
+  <main class="wrap" id="contenido" hidden>
+    <nav class="cats" id="cats" aria-label="Secciones de Tareas Especiales"></nav>
+    <p class="status" id="guardado" role="status"></p>
+    <p class="notice" id="sin-semilla" hidden>No se pudieron cargar los datos de prueba (formato y listas). Un admin puede volver a cargarlos desde Formato.</p>
+    <div class="panel" id="panel"></div>
+  </main>
+  <dialog id="dialogo" aria-labelledby="dialogo-titulo">
+    <div class="stack">
+      <div class="bar"><h2 class="sec-t" id="dialogo-titulo"></h2><button type="button" id="cerrar" class="btn sec sm">Cerrar</button></div>
+      <div id="dialogo-contenido"></div>
+    </div>
+  </dialog>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+  <script src="assets/comun.js?v=202611171900"></script>
+  <script>
+    'use strict';
+
+    const $ = id => document.getElementById(id);
+    const esc = COM2.esc;
+    const DIAS = ['LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO','DOMINGO'];
+    const TURNOS = ['MATUTINO','VESPERTINO'];
+    const TIPOS = ['PAPELERAS','PLAZAS','PARQUES','PLANTAS','AVENIDAS','CONTENEDORES','ZONAS','BARRIOS','ISLAS RECICLABLES','LEVANTE DE ACOPIOS','VACIADO DE INTRADOMICILIARIOS'];
+    const ESTADOS = [
+      'AUN POR ASIGNAR', 'SE LE ENVIA, AUN NO CONFIRMA', 'TAREA ACEPTADA, AUN NO LA INICIA',
+      'TAREA EN PROCESO', 'NO SE REALIZA/TAREA POSPUESTA', 'NO CONTESTA/NO SALE',
+      'REALIZADA', 'REALIZADA PARCIALMENTE'
+    ];
+    const [SIN_ASIGNAR, ENVIADA, ACEPTADA, EN_PROCESO, NO_REALIZA, NO_CONTESTA, REALIZADA, PARCIAL] = ESTADOS;
+    const ESTADOS_FINALES = [NO_REALIZA, NO_CONTESTA, REALIZADA, PARCIAL];
+    // 07/12: "NO CONTESTA/NO SALE" ya no se ofrece (solo se muestra si una tarea vieja lo tiene)
+    const ESTADOS_ELEGIBLES = ESTADOS.filter(estado => estado !== NO_CONTESTA);
+    const ASISTENCIA = ['Asistió','No asistió','Sale tarde','No culmina la jornada','No reporta','Libre','Asistió día libre','Planificación suspendida','Certificación médica','Certificado','Sin saldo','Sin contrato','Sin tarea asignada','Sin asignación de tareas','Sin seguro'];
+    const NO_RETIRA = 'NO RETIRA BOLSAS, YA TENIA';
+    const FERIADO = 'TAREA SUPRIMIDA POR FERIADO';
+    const MOVIMIENTOS = ['Reposicion Stock','Stock inicial','Camioneta lleva bolsas','Cuadrilla','Otra'];
+    const ZONA = 'America/Montevideo';
+    const reloj = new Intl.DateTimeFormat('es-UY',{ timeZone:ZONA, hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+    const calendario = new Intl.DateTimeFormat('sv-SE',{ timeZone:ZONA, year:'numeric', month:'2-digit', day:'2-digit' });
+    const horaActual = () => reloj.format(new Date());
+    const fechaCorta = fecha => String(fecha || '').split('-').reverse().join('/');
+    const diaSemana = fecha => DIAS[(new Date(fecha + 'T12:00:00Z').getUTCDay() + 6) % 7];
+    const diaSiguiente = fecha => new Date(Date.parse(fecha + 'T12:00:00Z') + 864e5).toISOString().slice(0,10);
+    const nombreDia = fecha => diaSemana(fecha).charAt(0) + diaSemana(fecha).slice(1).toLowerCase();
+    const normalizar = valor => String(valor ?? '').trim().replace(/\s+/g,' ').toLocaleLowerCase('es');
+    const buscar = valor => normalizar(valor).normalize('NFD').replace(/\p{Diacritic}/gu,'');
+    const opcionesUnicas = lista => [...new Set(lista.filter(Boolean))];
+    const alpha = (a,b) => a.localeCompare(b,'es',{ sensitivity:'base' });
+    const idNuevo = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(36)).join('-');
+
+    function separarDireccion(direccion) {
+      const texto = direccion.trim().replace(/\s+/g,' ');
+      const tramo = texto.match(/^([^,]+?)\s+de\s+([^,]+?)\s+a\s+([^,]+?)$/i);
+      const esquina = texto.match(/^([^,]+?)\s+y\s+([^,]+?)$/i);
+      const maps = cruce => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(cruce + ', Montevideo, Uruguay');
+      if (tramo) {
+        if (tramo.slice(1).some(parte => /\s(?:de|a)\s/i.test(' ' + parte.trim() + ' '))) return null;
+        return { inicio:maps(tramo[1] + ' y ' + tramo[2]), fin:maps(tramo[1] + ' y ' + tramo[3]) };
+      }
+      if (esquina) return { inicio:maps(esquina[1] + ' y ' + esquina[2]), fin:'' };
+      return null;
+    }
+
+    function calcularStock(registro) {
+      return registro.reduce((total, fila) => {
+        if (normalizar(fila.observaciones) === normalizar(NO_RETIRA)) return total;
+        const cantidad = Number(fila.cantidad);
+        const entrada = MOVIMIENTOS.slice(0,2).some(concepto => normalizar(concepto) === normalizar(fila.concepto));
+        return total + (Number.isFinite(cantidad) ? cantidad * (entrada ? 1 : -1) : 0);
+      },0);
+    }
+
+    function textoStock(total) {
+      const bolsas = Math.abs(total);
+      const paquetes = Math.floor(bolsas / 200);
+      const sueltas = bolsas % 200;
+      return (total < 0 ? '−' : '') + paquetes + (paquetes === 1 ? ' paquete y ' : ' paquetes y ') + sueltas + (sueltas === 1 ? ' bolsa' : ' bolsas');
+    }
+
+
+    // La interfaz recibe copias y envía cambios por identificador.
+    const Datos = (() => {
+      const clave = 'te2:datos';
+      const version = 1;
+      const plantillas = ['formato','ferias_formato','bolsas_conceptos','respaldo','asistencia_lista'];
+      const porFecha = ['jornadas','ferias','acopios','asistencia','respaldo_dia'];
+      const conId = fila => ({ ...fila, id:fila.id || idNuevo() });
+      const bloqueConIds = bloque => ({ ...conId(bloque), transportistas:bloque.transportistas ?? [], tareas:(bloque.tareas || []).map(conId) });
+      const coincideDia = (fila, fecha) => (fila.dias || []).includes(diaSemana(fecha));
+      const bolsaDelDia = (datos, fecha) => datos.bolsas_registro.filter(fila => fila.fecha === fecha);
+      let base;
+
+      function preparar(semilla) {
+        const datos = { version, sinSemilla:!semilla, bolsas_registro:[], bolsas_generadas:{} };
+        for (const clave of plantillas) datos[clave] = (semilla?.[clave] || []).map(fila => conId(typeof fila === 'string' ? { nombre:fila } : fila));
+        datos.formato = datos.formato.map(bloqueConIds);
+        datos.bolsas_registro = (semilla?.bolsas_registro || []).map(conId);
+        for (const fila of datos.bolsas_registro) {
+          if (fila.turno && fila.fecha) datos.bolsas_generadas[fila.fecha] = true;
+        }
+        for (const clave of porFecha) {
+          datos[clave] = Object.fromEntries(Object.entries(semilla?.[clave] || {}).map(([fecha, filas]) =>
+            [fecha, filas.map(clave === 'jornadas' ? bloqueConIds : conId)]));
+        }
+        return datos;
+      }
+
+      function leer() {
+        const guardado = localStorage.getItem(clave);
+        if (!guardado) return base;
+        const datos = JSON.parse(guardado);
+        if (datos.version !== version) throw new Error('La versión de los datos locales es incompatible.');
+        return datos;
+      }
+
+      function escribir(datos) {
+        localStorage.setItem(clave, JSON.stringify(datos));
+        base = datos;
+      }
+
+      function editar(cambio) {
+        const datos = leer();
+        const resultado = cambio(datos);
+        escribir(datos);
+        return resultado;
+      }
+
+      // Datos de prueba sacados de la planilla (tienen nombres: nunca van al repo). En la PC del COM los sirve
+      // serve_com2_local.py; en COM 2 publicado están en el bucket privado (lo leen supervisor y para arriba con sesión).
+      async function semilla() {
+        let datos;
+        if (['localhost','127.0.0.1'].includes(location.hostname)) {
+          const respuesta = await fetch('/api/tareas-especiales', { cache:'no-store', signal:AbortSignal.timeout(8000) });
+          if (!respuesta.ok) throw new Error('La semilla no está disponible.');
+          datos = await respuesta.json();
+        } else {
+          const { data, error } = await COM2.sb.storage.from('privado').download('tareas-especiales/semilla.json');
+          if (error) throw error;
+          datos = JSON.parse(await data.text());
+        }
+        if (!Array.isArray(datos?.formato) || !Array.isArray(datos.bolsas_registro)) throw new Error('La semilla no es válida.');
+        return preparar(datos);
+      }
+
+      function filas(datos, lista, fecha, padre) {
+        if (padre) return encontrar(datos.formato,padre).tareas;
+        if (lista === 'bolsas_registro') return datos[lista];
+        if (!fecha) return datos[lista];
+        return datos[lista][fecha] ??= [];
+      }
+
+      function encontrar(lista,id) {
+        const fila = lista?.find(fila => fila.id === id);
+        if (!fila) throw new Error('La fila ya no está disponible.');
+        return fila;
+      }
+
+      function nuevasBolsas(datos,fecha) {
+        if (datos.bolsas_generadas[fecha]) return;
+        const restringido = ['MARTES','MIÉRCOLES'].includes(diaSemana(fecha));
+        for (const concepto of datos.bolsas_conceptos) {
+          if (!concepto.turno || (restringido && concepto.no_martes_miercoles)) continue;
+          datos.bolsas_registro.push(conId({
+            fecha, concepto:concepto.concepto, cantidad:concepto.cantidad, turno:concepto.turno,
+            transportista:'', observaciones:''
+          }));
+        }
+        datos.bolsas_generadas[fecha] = true;
+      }
+
+      const mismaFeria = (fila, formato) => fila.origen === formato.id || ['municipio','circuito','direccion'].every(campo =>
+        normalizar(fila[campo]) === normalizar(formato[campo]));
+
+      return {
+        async iniciar() {
+          const local = leer();
+          if (local) return { sinSemilla:local.sinSemilla };
+          let nueva;
+          try { nueva = await semilla(); }
+          catch { nueva = preparar(null); }
+          const actual = leer();
+          if (actual) return { sinSemilla:actual.sinSemilla };
+          escribir(nueva);
+          return { sinSemilla:nueva.sinSemilla };
+        },
+        async reiniciar() {
+          escribir(await semilla());
+        },
+        async leerTransportistas() {
+          const nombres = [];
+          for (let desde = 0; ; desde += 1000) {
+            const { data, error } = await COM2.sb.from('reclamos_transportistas').select('nombre').order('nombre').range(desde,desde + 999);
+            if (error) throw error;
+            nombres.push(...data.map(fila => fila.nombre));
+            if (data.length < 1000) return opcionesUnicas(nombres).sort(alpha);
+          }
+        },
+        async leerJornada(fecha) { return leer().jornadas[fecha] ?? null; },
+        async crearJornada(fecha) {
+          editar(datos => {
+            datos.jornadas[fecha] ??= datos.formato.flatMap(bloque => {
+              const tareas = bloque.tareas.filter(tarea => coincideDia(tarea,fecha)).map(tarea =>
+                ({ ...tarea, id:idNuevo(), estado:SIN_ASIGNAR, inicio:'', fin:'' }));
+              return tareas.length ? [{ ...bloque, id:idNuevo(), transportistas:[], tareas }] : [];
+            });
+          });
+        },
+        // Día que se trabaja: hoy, o mañana si la jornada de hoy ya se cerró
+        async fechaOperativa(hoy) {
+          return leer().cierres?.[hoy] ? diaSiguiente(hoy) : hoy;
+        },
+        // Cerrar jornada: guarda una copia de todo lo del día (filas como las de la planilla) y la deja cerrada
+        async cerrarJornada(fecha,por) {
+          editar(datos => {
+            const cerrada_en = new Date().toISOString();
+            const copia = valor => structuredClone(valor ?? []);
+            // Una fila por trabajador, como las filas extra de la planilla
+            const filas = (datos.jornadas[fecha] || []).flatMap(bloque => bloque.tareas.flatMap(tarea => {
+              const base = {
+                fecha, turno:bloque.turno, bloque:bloque.bloque, info:(bloque.info || []).join(' · '),
+                dias:(tarea.dias || []).join(', '), tipo:tarea.tipo, municipio:tarea.municipio, tarea:tarea.tarea,
+                mensaje:tarea.mensaje, detalle:tarea.detalle
+              };
+              return trabajadoresTarea(bloque,tarea).map(t => ({ ...base, trabajador:t.numero, transportista:t.transportista,
+                estado:t.estado, inicio:t.inicio, fin:t.fin }));
+            }));
+            datos.cierres ??= {};
+            datos.respaldos ??= {};
+            datos.cierres[fecha] = { cerrada_en, por };
+            datos.respaldos[fecha] = {
+              cerrada_en, por, jornada:filas,
+              ferias:copia(datos.ferias[fecha]), acopios:copia(datos.acopios[fecha]),
+              asistencia:copia(datos.asistencia_hoja?.[fecha]), respaldo_dia:copia(datos.respaldo_dia[fecha]),
+              bolsas:copia(bolsaDelDia(datos,fecha))
+            };
+          });
+        },
+        async guardarTarea(fecha,bloque,id,cambios) {
+          editar(datos => Object.assign(encontrar(encontrar(datos.jornadas[fecha],bloque).tareas,id),cambios));
+        },
+        async leerFeriasDisponibles(fecha) {
+          const datos = leer();
+          return datos.ferias_formato.filter(feria => coincideDia(feria,fecha) &&
+            !(datos.ferias[fecha] || []).some(fila => mismaFeria(fila,feria)));
+        },
+        async agregarFerias(fecha,ids) {
+          editar(datos => {
+            const filas = datos.ferias[fecha] ??= [];
+            for (const { id, dias, ...feria } of datos.ferias_formato) {
+              if (ids.includes(id) && dias.includes(diaSemana(fecha)) && !filas.some(fila => mismaFeria(fila,{ ...feria,id }))) {
+                filas.push(conId({ ...feria, origen:id, transportista:'', estado:SIN_ASIGNAR, hora_inicio:'', hora_fin:'' }));
+              }
+            }
+          });
+        },
+        async leerFilas(lista,fecha) { return leer()[lista][fecha] ?? []; },
+        async leerBolsas(fecha) {
+          let datos = leer();
+          // Como el disparador de las 3:00 de la planilla: solo hoy o días pasados, así mirar un día futuro no baja el stock
+          if (!datos.bolsas_generadas[fecha] && fecha <= calendario.format(new Date())) {
+            editar(d => nuevasBolsas(d,fecha));
+            datos = leer();
+          }
+          return { filas:bolsaDelDia(datos,fecha), registro:datos.bolsas_registro, conceptos:datos.bolsas_conceptos };
+        },
+        // Asistencia: lo pegado en A–D y la columna H que arma "Actualizar asistencia", por día
+        async leerAsistencia(fecha) {
+          const datos = leer();
+          const hoja = datos.asistencia_hoja?.[fecha] || {};
+          return { filas:structuredClone(hoja.filas || []), resultado:hoja.resultado ? [...hoja.resultado] : null,
+            lista:datos.asistencia_lista.map(({ nombre,vacio }) => ({ nombre, vacio:Boolean(vacio) })) };
+        },
+        async guardarAsistencia(fecha,cambios) {
+          editar(datos => {
+            datos.asistencia_hoja ??= {};
+            datos.asistencia_hoja[fecha] = { filas:[], resultado:null, ...datos.asistencia_hoja[fecha], ...cambios };
+          });
+        },
+        async borrarAsistencia(fecha) {
+          editar(datos => { if (datos.asistencia_hoja) delete datos.asistencia_hoja[fecha]; });
+        },
+        async leerRespaldo(fecha) {
+          const datos = leer();
+          const guardado = datos.respaldo_dia[fecha] || [];
+          return datos.respaldo.map(({ transportista, estado, ...tarea }) =>
+            ({ ...tarea, transportista:'', estado:SIN_ASIGNAR, ...guardado.find(fila => fila.id === tarea.id) }));
+        },
+        async leerFormato(lista) { return leer()[lista]; },
+        async guardarFila(lista,fecha,id,cambios,padre) {
+          return editar(datos => {
+            const registros = filas(datos,lista,fecha,padre);
+            let fila = id && registros.find(fila => fila.id === id);
+            if (!fila && (!id || lista === 'respaldo_dia')) {
+              fila = conId({ id, ...cambios });
+              registros.push(fila);
+            } else {
+              Object.assign(fila ?? encontrar(registros,id),cambios);
+            }
+            return fila;
+          });
+        },
+        async borrarFila(lista,fecha,id,padre) {
+          editar(datos => {
+            const registros = filas(datos,lista,fecha,padre);
+            const posicion = registros.findIndex(fila => fila.id === id);
+            if (posicion >= 0) registros.splice(posicion,1);
+          });
+        },
+        async moverFila(lista,id,destino,padre) {
+          editar(datos => {
+            const registros = filas(datos,lista,null,padre);
+            const a = registros.indexOf(encontrar(registros,id));
+            const b = registros.indexOf(encontrar(registros,destino));
+            [registros[a],registros[b]] = [registros[b],registros[a]];
+          });
+        }
+      };
+    })();
+
+    const ICONOS = {
+      jornada:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M9 5V3h6v2M8 11h8M8 16h6"/>',
+      ferias:'<path d="M3 10h18l-2-6H5zM5 10v10h14V10M9 20v-6h6v6"/>',
+      acopios:'<path d="M12 22s7-5 7-12a7 7 0 0 0-14 0c0 7 7 12 7 12Z"/><circle cx="12" cy="10" r="2"/>',
+      bolsas:'<path d="M8 8 6 3h12l-2 5c4 4 5 6 5 9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4c0-3 1-5 5-9Zm0 0h8"/>',
+      asistencia:'<circle cx="9" cy="7" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2m0-8 2 2 4-5"/>',
+      formato:'<path d="m14 5 5 5M4 20l4-.8L20 7l-4-4L4 15l-1 6Z"/>'
+    };
+    const PESTANAS = {
+      jornada:'Jornada HOY', ferias:'Ferias', acopios:'Acopios', bolsas:'Bolsas',
+      asistencia:'Asistencia', formato:'Formato'
+    };
+    let admin = false;
+    let transportistas = [];
+    let fecha = calendario.format(new Date());
+    // Día de calendario de la última carga (fecha puede ser mañana si la jornada de hoy se cerró)
+    let diaCalendario = fecha;
+    let usuario = '';
+    // Cerrar jornada: de supervisor para arriba (operador completa pero no cierra)
+    let puedeCerrar = false;
+    // Tareas marcadas en rojo por el último intento de cerrar la jornada
+    const erroresCierre = new Set();
+    let pestana = 'jornada';
+    let vista = null;
+    let secuencia = 0;
+    let dialogoActivo = null;
+    let indicadorJornada = 'total';
+    // Como el botón "Ocultar F-G" de la planilla: Mensaje y Detalle no se usan todo el día
+    let verMensajes = localStorage.getItem('te2:mensajes') !== 'no';
+    const historial = { desde:'', hasta:'', concepto:'', pagina:0, abierto:false };
+    let formatoActivo = 'formato';
+
+    // Arriba a la derecha solo se muestran errores ("Guardado hh:mm" no aporta y distrae)
+    function mensajeGuardado(texto,error = false) {
+      $('guardado').textContent = error ? texto : '';
+      $('guardado').classList.toggle('error',error);
+    }
+
+    const pendientes = new Map();
+    let guardando = Promise.resolve();
+    function procesarPendientes() {
+      const lote = [...pendientes.values()];
+      pendientes.clear();
+      for (const cambio of lote) clearTimeout(cambio.timer);
+      if (!lote.length) return guardando;
+      // Los adaptadores remotos también pueden mantener el orden de escritura.
+      const aplicar = () => Promise.allSettled(lote.map(cambio => cambio.guardar(cambio.valores)));
+      guardando = guardando.then(aplicar).then(resultados => {
+        let huboError = false;
+        resultados.forEach((resultado, i) => {
+          if (resultado.status === 'fulfilled') return;
+          huboError = true;
+          const cambio = lote[i];
+          const posterior = pendientes.get(cambio.clave);
+          if (posterior) posterior.valores = { ...cambio.valores, ...posterior.valores };
+          else pendientes.set(cambio.clave,cambio);
+        });
+        if (huboError) mensajeGuardado('No se pudo guardar. Reintentá el cambio.',true);
+        else mensajeGuardado(pendientes.size ? 'Guardando…' : 'Guardado ' + horaActual());
+        return !huboError;
+      });
+      return guardando;
+    }
+
+    function programarGuardado(clave,guardar,cambios,inmediato = false) {
+      const previo = pendientes.get(clave);
+      clearTimeout(previo?.timer);
+      pendientes.set(clave,{
+        clave, guardar, valores:{ ...previo?.valores, ...cambios },
+        timer:inmediato ? null : setTimeout(procesarPendientes,400)
+      });
+      mensajeGuardado('Guardando…');
+      if (inmediato) return procesarPendientes();
+    }
+
+    async function ejecutar(accion) {
+      try {
+        if (await procesarPendientes() === false) return;
+        await accion();
+      } catch {
+        mensajeGuardado('No se pudo completar el cambio. Volvé a intentar.',true);
+      }
+    }
+
+    function persistirFila(lista,fila,cambios,inmediato = false) {
+      Object.assign(fila,cambios);
+      const dia = fecha;
+      const id = fila.id;
+      return programarGuardado([lista,dia,id].join('/'),valores => Datos.guardarFila(lista,dia,id,valores),cambios,inmediato);
+    }
+
+    function boton(texto,accion,atributos = '',clase = 'sec sm') {
+      return `<button type="button" class="btn ${clase}" data-accion="${accion}" ${atributos}>${esc(texto)}</button>`;
+    }
+
+    function opcion(valor,label,actual) {
+      return `<option value="${esc(valor)}"${valor === actual ? ' selected' : ''}>${esc(label)}</option>`;
+    }
+
+    function selector(campo,actual,opciones,label,vacio = 'Elegí una opción') {
+      const lista = opciones.map(item => Array.isArray(item) ? item : [item,item]);
+      if (actual && !lista.some(([valor]) => valor === actual)) lista.unshift([actual,actual]);
+      return `<select class="sel" aria-label="${esc(label)}" data-campo="${campo}">${vacio !== null ? opcion('',vacio,actual) : ''}${lista.map(([valor,texto]) => opcion(valor,texto,actual)).join('')}</select>`;
+    }
+
+    function campo(nombre,valor,label,extra = '') {
+      return `<input class="in" aria-label="${esc(label)}" data-campo="${nombre}" value="${esc(valor)}" ${extra}>`;
+    }
+
+    function celda(label,html,clase = '',extra = '') {
+      return `<td class="${clase}" data-label="${esc(label)}" ${extra}>${html}</td>`;
+    }
+
+    function tabla(columnas,filas,clase = '') {
+      return `<div class="tabla-wrap"><table class="tabla ${clase}"><thead><tr>${columnas.map(columna => `<th scope="col">${esc(columna)}</th>`).join('')}</tr></thead><tbody>${filas}</tbody></table></div>`;
+    }
+
+    function vacio(texto,accion = '') {
+      return `<div class="card empty"><p>${esc(texto)}</p>${accion}</div>`;
+    }
+
+    function esHttps(url) { return /^https:\/\//i.test(url || ''); }
+
+    function linkMapa(url,etiqueta) {
+      return esHttps(url) ? `<a class="map-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(etiqueta)}</a>` : '';
+    }
+
+    function conLinks(texto,abreviar = false) {
+      return String(texto || '').split(/(https:\/\/[^\s<>"']+)/gi).map((parte,i,partes) => {
+        if (i % 2 === 0) return esc(parte);
+        const url = parte.replace(/[),.;!?]+$/,'');
+        const prefijo = partes[i - 1].match(/\b(inicio|fin)\s*:?\s*$/i)?.[1].toLowerCase();
+        const etiqueta = prefijo === 'inicio' ? 'Inicio' : prefijo === 'fin' ? 'Fin' : 'Maps';
+        return linkMapa(url,abreviar ? etiqueta : url) + esc(parte.slice(url.length));
+      }).join('');
+    }
+
+    // Clic (o Enter) en el mensaje lo copia al portapapeles
+    function copiable() {
+      return 'data-accion="copiar-mensaje" role="button" tabindex="0" aria-label="Copiar mensaje"';
+    }
+
+    function celdaMensaje(tarea,extra = '') {
+      const mensaje = String(tarea.mensaje ?? '');
+      if (!mensaje.trim()) return celda('Mensaje','','mensaje-celda',extra);
+      return celda('Mensaje',`<div class="texto-largo lines">${esc(mensaje)}</div>`,'mensaje-celda copiable',copiable() + ' ' + extra);
+    }
+
+    // En la planilla, DETALLE tenía enlaces a fotos, PDF y mapas: esos textos no son observaciones y se ven como "-"
+    const ENLACES_DETALLE = ['plaza ituzaingo','malvin','papeleras agraciada','papeleras garzon','40 semanas','cerro',
+      'las torres','nueva esperanza','los sueños','barrio la teja','capurro 2026','mapa recorrido'].map(buscar);
+    function limpiarDetalle(texto) {
+      return String(texto ?? '').split('\n').map(linea => linea.trim()).filter(linea => linea && linea !== '-' &&
+        !/^https?:\/\//i.test(linea) && !/\.(png|jpe?g|pdf|kmz?|docx?|xlsx?)$/i.test(linea) &&
+        !ENLACES_DETALLE.includes(buscar(linea))).join('\n');
+    }
+
+    function celdaDetalle(tarea,extra = '') {
+      const detalle = limpiarDetalle(tarea.detalle);
+      // Solo observaciones escritas, en texto; sin observación va "-"
+      return celda('Detalle tarea',detalle && detalle !== '-' ? `<div class="texto-largo lines">${esc(detalle)}</div>` : '-','detalle-celda',extra);
+    }
+
+    function claseEstado(estado) {
+      return {
+        [ENVIADA]:'amarillo', [ACEPTADA]:'amarillo', [EN_PROCESO]:'naranja',
+        [NO_REALIZA]:'rojo', [NO_CONTESTA]:'rojo', [REALIZADA]:'verde', [PARCIAL]:'verde'
+      }[estado] || '';
+    }
+
+    // Cada opción del desplegable ya tiene el color de su estado
+    function estadoTarea(estado,campo = 'estado') {
+      const actual = estado || SIN_ASIGNAR;
+      const lista = ESTADOS_ELEGIBLES.includes(actual) ? ESTADOS_ELEGIBLES : [actual,...ESTADOS_ELEGIBLES];
+      const opciones = lista.map(valor => `<option class="${claseEstado(valor) || 'gris'}" value="${esc(valor)}"${valor === actual ? ' selected' : ''}>${esc(valor)}</option>`).join('');
+      return `<span class="est ${claseEstado(actual)}"><select class="sel" aria-label="${campo === 'estado' ? 'Estado' : `Estado del ${campo.slice(6)}.º trabajador`}" data-campo="${campo}">${opciones}</select></span>`;
+    }
+
+    function horaCampo(nombre,valor,label) {
+      return `<div class="hora">${campo(nombre,valor,label,'inputmode="numeric" maxlength="5" placeholder="HH:MM" autocomplete="off"')}</div>`;
+    }
+
+    // Desplegable con la lista de transportistas de COM 2 (reclamos_transportistas); se guarda con el 'change' de la tabla
+    function selectorPersona(nombre) {
+      return selector('transportista',nombre || '',transportistas,'Transportista','Transportista');
+    }
+
+
+    // Un recuadro por color de estado; 'total' es "sin filtro" y no se dibuja
+    const INDICADORES_JORNADA = {
+      total:['Todas'],
+      'sin-asignar':['Aún por asignar',[SIN_ASIGNAR],'gris'],
+      'por-iniciar':['Por iniciar',[ENVIADA,ACEPTADA],'amarillo'],
+      'en-proceso':['En proceso',[EN_PROCESO],'naranja'],
+      'no-realizadas':['No realizadas',[NO_REALIZA,NO_CONTESTA],'rojo'],
+      realizadas:['Realizadas',[REALIZADA,PARCIAL],'verde']
+    };
+
+    function kpisJornada(bloques) {
+      programarCuentas();
+      // Cada trabajador cuenta por separado (una fila por transportista)
+      const todos = bloques.flatMap(bloque => bloque.tareas.flatMap(tarea => estadosTarea(bloque,tarea)));
+      return Object.entries(INDICADORES_JORNADA).filter(([id]) => id !== 'total').map(([id,[titulo,estados,color]]) => {
+        const total = todos.filter(estado => estados.includes(estado)).length;
+        return `<button type="button" class="kpi" data-accion="filtrar-jornada" data-indicador="${id}"
+          aria-controls="tabla-jornada" aria-pressed="${id === indicadorJornada}">
+          <span class="kpi-t"><i class="punto ${color}" aria-hidden="true"></i>${titulo}</span><strong class="kpi-n">${total}</strong>
+        </button>`;
+      }).join('');
+    }
+
+    // Trabajadores de una tarea: el 1.º usa transportista/estado/inicio/fin; el 2.º, transportista2/estado2/...; y así.
+    // Por defecto, tantos como indica el bloque (n.º de recursos); el "+" y el "−" lo cambian y queda en n_trabajadores.
+    const MAX_TRABAJADORES = 8;
+    const sufijo = numero => numero === 1 ? '' : String(numero);
+    function cantidadTrabajadores(bloque,tarea) {
+      if (Number(tarea.n_trabajadores) > 0) return Number(tarea.n_trabajadores);
+      let cantidad = Math.max(1,Math.min(MAX_TRABAJADORES,Number(bloque.trabajadores) || 1));
+      const delBloque = bloque.transportistas || [];
+      for (let k = cantidad + 1; k <= MAX_TRABAJADORES; k++) {
+        if (tarea['transportista' + k] !== undefined || delBloque[k - 1] !== undefined) cantidad = k;
+      }
+      return cantidad;
+    }
+
+    function trabajadoresTarea(bloque,tarea) {
+      const delBloque = bloque.transportistas || [];
+      return Array.from({ length:cantidadTrabajadores(bloque,tarea) },(_,i) => {
+        const s = sufijo(i + 1);
+        return { numero:i + 1, sufijo:s, transportista:tarea['transportista' + s] ?? delBloque[i] ?? '',
+          estado:tarea['estado' + s] || SIN_ASIGNAR, inicio:tarea['inicio' + s] || '', fin:tarea['fin' + s] || '' };
+      });
+    }
+
+    function estadosTarea(bloque,tarea) {
+      return trabajadoresTarea(bloque,tarea).map(trabajador => trabajador.estado);
+    }
+
+    function filaTarea(bloque,tarea,primera,cantidad) {
+      const lista = trabajadoresTarea(bloque,tarea);
+      const total = lista.length;
+      const span = total > 1 ? `rowspan="${total}"` : '';
+      const clase = erroresCierre.has(tarea.id) ? 'con-error' : '';
+      const info = primera ? celda('Bloque',`<div class="task">${esc(bloque.bloque)}</div><div class="lines">${esc((bloque.info || []).join('\n'))}</div>`,'bloque',`rowspan="${cantidad}"`) : '';
+      // Una fila por trabajador, como las filas extra de la planilla
+      return lista.map(({ numero,sufijo:s,transportista,estado,inicio,fin }) => {
+        const nombre = numero === 1 ? '' : ` del ${numero}.º trabajador`;
+        // El "+" va siempre en la 1.ª fila (la obligatoria); cada fila extra tiene su "−", que borra esa fila
+        const botones = numero === 1
+          ? (total < MAX_TRABAJADORES ? boton('+','agregar-trabajador','aria-label="Agregar trabajador" title="Agregar trabajador"','sec sm mas') : '')
+          : boton('−','quitar-trabajador',`data-numero="${numero}" aria-label="Quitar ${numero}.º trabajador" title="Quitar ${numero}.º trabajador"`,'sec sm mas');
+        const persona = `<div class="persona-uno">${selector('transportista' + s,transportista,transportistas,'Transportista' + nombre,'Transportista')}${botones}</div>`;
+        const comunes = numero === 1 ? `${info}
+        ${celda('Municipio',esc(tarea.municipio),'',span)}
+        ${celda('Tarea',`<div class="task">${esc(tarea.tarea)}</div>`,'col-tarea',span)}
+        ${verMensajes ? celdaMensaje(tarea,span) + celdaDetalle(tarea,span) : ''}` : '';
+        // Días y Tipo no se muestran (la planilla también los ocultaba); siguen en los datos para los respaldos
+        return `<tr data-id="${esc(tarea.id)}" class="${numero > 1 ? 'sub ' : ''}${clase}">${comunes}
+        ${celda(numero === 1 ? 'Transportista' : `${numero}.º trabajador`,persona,'trabajadores')}
+        ${celda('Estado',estadoTarea(estado,'estado' + s),'estado')}
+        ${celda('Hora inicio',horaCampo('inicio' + s,inicio,'Hora inicio' + nombre))}
+        ${celda('Hora fin',horaCampo('fin' + s,fin,'Hora fin' + nombre))}
+      </tr>`;
+      }).join('');
+    }
+
+    function columnasJornada() {
+      return [['Bloque','col-bloque'],['Municipio','col-municipio'],['Tarea','col-tarea'],
+        ...(verMensajes ? [['Mensaje','col-mensaje'],['Detalle tarea','col-detalle']] : []),
+        ['Transportista','col-persona'],['Estado','col-estado'],['Hora inicio','col-hora'],['Hora fin','col-hora']];
+    }
+
+    function tablaJornada() {
+      const bloques = vista;
+      const columnas = columnasJornada();
+      const [,estados] = INDICADORES_JORNADA[indicadorJornada];
+      let contenido = '';
+      let ultimoTurno = null;
+      const orden = TURNOS.concat(opcionesUnicas(bloques.map(b => b.turno)).filter(turno => !TURNOS.includes(turno)));
+      const ordenados = [...bloques].sort((a,b) => orden.indexOf(a.turno) - orden.indexOf(b.turno));
+      let visibles = 0;
+      for (const bloque of ordenados) {
+        const tareas = estados ? bloque.tareas.filter(tarea => estadosTarea(bloque,tarea).some(estado => estados.includes(estado))) : bloque.tareas;
+        const filas = tareas.reduce((total,tarea) => total + cantidadTrabajadores(bloque,tarea),0);
+        if (!tareas.length) continue;
+        if (ultimoTurno !== bloque.turno) {
+          ultimoTurno = bloque.turno;
+          contenido += `<tbody class="shift"><tr class="shift"><td colspan="${columnas.length}">${esc(ultimoTurno || 'Sin turno')}</td></tr></tbody>`;
+        }
+        const color = visibles++ % 2 ? 'bloque-alterno' : '';
+        contenido += `<tbody class="${color}" data-bloque="${esc(bloque.id)}">${tareas.map((t,j) => filaTarea(bloque,t,j === 0,filas)).join('')}</tbody>`;
+      }
+      if (!contenido) {
+        return `<p class="empty">${bloques.length ? 'No hay tareas para el indicador elegido.' : 'El formato no tiene tareas para hoy.'}</p>`;
+      }
+      return `<div class="tabla-wrap jornada-wrap"><table class="tabla jornada ${verMensajes ? 'con-mensajes' : ''}">
+        <colgroup>${columnas.map(([,clase]) => `<col class="${clase}">`).join('')}</colgroup>
+        <thead><tr>${columnas.map(([label]) => `<th scope="col">${label}</th>`).join('')}</tr></thead>
+        ${contenido}</table></div>`;
+    }
+
+    function cuadroFecha() {
+      // Mismo formato que los indicadores: la fecha como título y el día grande
+      return `<div class="kpi kpi-fecha"><span class="kpi-t">${esc(fechaCorta(fecha))}</span><strong class="kpi-n">${esc(nombreDia(fecha))}</strong></div>`;
+    }
+
+    function renderJornada() {
+      if (!vista) {
+        const cerrada = fecha !== diaCalendario ? `La jornada de hoy (${fechaCorta(diaCalendario)}) ya está cerrada. ` : '';
+        return vacio(`${cerrada}No hay jornada para el ${nombreDia(fecha).toLowerCase()} ${fechaCorta(fecha)}.`,boton('Crear jornada','crear-jornada','',''));
+      }
+      return `<div class="fila-kpis">${cuadroFecha()}<div class="kpis" id="indicadores">${kpisJornada(vista)}</div>
+        <button type="button" class="kpi kpi-boton" data-accion="columnas-mensajes"><span class="kpi-t" data-verbo>${verMensajes ? 'Ocultar' : 'Mostrar'}</span><span class="kpi-t">Mensaje y Detalle</span></button></div>
+        <section id="tabla-jornada">${tablaJornada()}</section>
+        ${puedeCerrar ? `<div class="bar cierre">${boton('Cerrar jornada','cerrar-jornada','','')}</div>` : ''}`;
+    }
+
+    // Lo que falta para poder cerrar: todas las tareas en un estado final y, las hechas, con transportista y horas válidas
+    function problemasTrabajador(estado,persona,inicio,fin,prefijo) {
+      const problemas = [];
+      if (!ESTADOS_FINALES.includes(estado)) problemas.push('Estado sin terminar: ' + estado);
+      if ([REALIZADA,PARCIAL,NO_CONTESTA].includes(estado) && !persona) problemas.push('Falta el transportista');
+      if ([REALIZADA,PARCIAL].includes(estado)) {
+        for (const [valor,nombre] of [[inicio || '','inicio'],[fin || '','fin']]) {
+          if (!valor) problemas.push('Falta la hora de ' + nombre);
+          else if (normalizarHora(valor) !== valor) problemas.push('Hora de ' + nombre + ' no válida');
+        }
+        if (validarHora(inicio || '') && validarHora(fin || '') && fin <= inicio) {
+          problemas.push('La hora de fin tiene que ser después de la de inicio');
+        }
+      }
+      return problemas.map(texto => prefijo + texto);
+    }
+
+    function problemasTarea(bloque,tarea) {
+      return trabajadoresTarea(bloque,tarea).flatMap(t =>
+        problemasTrabajador(t.estado,t.transportista,t.inicio,t.fin,t.numero === 1 ? '' : `${t.numero}.º trabajador: `));
+    }
+
+    function revisarCierre(tr,bloque,tarea) {
+      if (!erroresCierre.has(tarea.id) || problemasTarea(bloque,tarea).length) return;
+      erroresCierre.delete(tarea.id);
+      filasMismaTarea(tr).forEach(fila => fila.classList.remove('con-error'));
+    }
+
+    async function cerrarJornada() {
+      if (!puedeCerrar || await procesarPendientes() === false) return;
+      const problemas = vista.flatMap(bloque => bloque.tareas.map(tarea => ({ bloque,tarea,lista:problemasTarea(bloque,tarea) })))
+        .filter(item => item.lista.length);
+      erroresCierre.clear();
+      if (problemas.length) {
+        problemas.forEach(item => erroresCierre.add(item.tarea.id));
+        if (indicadorJornada !== 'total') {
+          indicadorJornada = 'total';
+          $('indicadores').innerHTML = kpisJornada(vista);
+        }
+        actualizarTablaJornada();
+        abrirDialogo('No se puede cerrar la jornada',
+          `<div class="stack"><p class="small">${problemas.length === 1 ? 'Falta completar 1 tarea' : `Faltan completar ${problemas.length} tareas`} (quedan en rojo en la tabla). Tocá una para ir a ella.</p>
+          <div class="dialog-list problemas">${problemas.map(({ bloque,tarea,lista }) =>
+            boton('',`ir-tarea`,`data-id="${esc(tarea.id)}"`,'sec sm').replace('></button>',
+              `><strong>${esc(bloque.bloque)} · ${esc(tarea.tarea)}</strong><span>${esc(lista.join(' · '))}</span></button>`)).join('')}</div></div>`);
+        return;
+      }
+      if (!confirm(`¿Cerrar la jornada del ${nombreDia(fecha).toLowerCase()} ${fechaCorta(fecha)}?\n\nTodo lo del día se guarda en el respaldo y Jornada HOY pasa al día siguiente.`)) return;
+      const cerrada = fecha;
+      await ejecutar(async () => {
+        await Datos.cerrarJornada(cerrada,usuario);
+        indicadorJornada = 'total';
+        await cargarVista();
+        avisoCopia(`Jornada del ${fechaCorta(cerrada)} cerrada y respaldada`);
+      });
+    }
+
+    function colorRecorrido(fila) {
+      if (fila.hora_inicio && fila.hora_fin) return 'terminada';
+      if (fila.hora_inicio) return 'iniciada';
+      return fila.transportista ? 'sin-horas' : 'sin-asignar';
+    }
+
+    const AVISO_DIRECCION = "Dirección no reconocida: escribí 'Calle de X a Y' o 'Calle y Calle'";
+
+    function linkEditable(campoLink,fila) {
+      const titulo = campoLink === 'inicio' ? 'Inicio' : 'Fin';
+      return campo(campoLink,fila[campoLink],'Link de ' + titulo,'placeholder="https://"') +
+        `<span data-mapa="${campoLink}">${linkMapa(fila[campoLink],'Abrir en Maps')}</span>`;
+    }
+
+    function filaRecorrido(fila,acopio) {
+      const direccion = acopio ? campo('direccion',fila.direccion,'Dirección') +
+        `<p class="error" data-aviso-direccion${!fila.direccion || separarDireccion(fila.direccion) ? ' hidden' : ''}>${AVISO_DIRECCION}</p>` : `<span class="task">${esc(fila.direccion)}</span>`;
+      return `<tr data-id="${esc(fila.id)}" class="${colorRecorrido(fila)}">
+        <td>${acopio ? campo('municipio',fila.municipio,'Municipio') : esc(fila.municipio)}</td>
+        <td>${acopio ? campo('circuito',fila.circuito,'Circuito') : esc(fila.circuito)}</td>
+        <td>${direccion}</td>
+        <td>${acopio ? linkEditable('inicio',fila) : linkMapa(fila.inicio,'Inicio') || '—'}</td>
+        <td>${acopio ? linkEditable('fin',fila) : linkMapa(fila.fin,'Fin') || '—'}</td>
+        <td>${selectorPersona(fila.transportista)}</td>
+        ${acopio ? '' : '<td>' + estadoTarea(fila.estado) + '</td>'}
+        <td>${horaCampo('hora_inicio',fila.hora_inicio,'Hora inicio')}</td>
+        <td>${horaCampo('hora_fin',fila.hora_fin,'Hora fin')}</td>
+        ${acopio ? '<td>' + boton('Borrar','borrar-acopio','','sec sm danger') + '</td>' : ''}
+      </tr>`;
+    }
+
+    function renderRecorridos(acopio) {
+      const filas = vista;
+      if (!acopio && !filas.length) return vacio('No hay ferias elegidas para hoy',boton('Elegir ferias del día','elegir-ferias','',''));
+      const columnas = ['Municipio','Circuito','Dirección','Inicio','Fin','Transportista',...(acopio ? [] : ['Estado']),'Hora inicio','Hora fin',...(acopio ? ['Acciones'] : [])];
+      return `<section class="card stack">
+        <div class="bar">${acopio ? boton('+ Agregar acopio','agregar-acopio','','') : boton('Agregar más ferias','elegir-ferias','','')}
+          ${acopio ? '<p class="small">(Calle 1 de Calle 2 a Calle 3) o (Calle 1 y Calle 2)</p>' : ''}</div>
+        ${filas.length ? tabla(columnas,filas.map(fila => filaRecorrido(fila,acopio)).join(''),'editable') : '<p class="empty">Todavía no hay acopios para hoy.</p>'}
+      </section>`;
+    }
+
+    function cantidadConcepto(concepto) {
+      return vista.conceptos.find(fila => fila.concepto === concepto)?.cantidad ?? 0;
+    }
+
+    function conceptosBolsas() {
+      return opcionesUnicas([...vista.conceptos.map(fila => fila.concepto),...MOVIMIENTOS]);
+    }
+
+    function filaBolsa(fila) {
+      return `<tr data-id="${esc(fila.id)}" class="${fila.turno && !fila.transportista ? 'falta-persona' : ''}">
+        <td>${esc(fechaCorta(fila.fecha))}</td>
+        <td>${selector('concepto',fila.concepto,conceptosBolsas(),'Concepto',null)}</td>
+        <td>${campo('cantidad',fila.cantidad,'Cantidad','type="number" min="0" step="1"')}</td>
+        <td>${selector('turno',fila.turno,TURNOS,'Turno','Sin turno')}</td>
+        <td>${selectorPersona(fila.transportista)}</td>
+        <td>${campo('observaciones',fila.observaciones,'Observaciones')}
+        <div class="actions">${boton(NO_RETIRA,'no-retira')}${boton(FERIADO,'feriado')}</div></td>
+      </tr>`;
+    }
+
+    function renderBolsas() {
+      const conceptos = opcionesUnicas([...conceptosBolsas(),...vista.registro.map(fila => fila.concepto)]).sort(alpha);
+      return `<div class="kpi"><div class="kpi-t">STOCK ACTUAL COM</div><strong class="kpi-n" id="stock">${textoStock(calcularStock(vista.registro))}</strong></div>
+        <p class="notice">Cuando un transportista no pase a retirar bolsas porque ya tiene, anotar en observaciones NO RETIRA BOLSAS, YA TENIA</p>
+        <section class="card stack">
+          <div><h2 class="sec-t">Movimientos de hoy</h2>${boton('+ Agregar movimiento','agregar-bolsa','','')}</div>
+          ${vista.filas.length ? tabla(['Fecha','Concepto','Cantidad','Turno','Transportista','Observaciones'],vista.filas.map(filaBolsa).join(''),'editable') : '<p class="empty">No hay movimientos para hoy.</p>'}
+        </section>
+        <section class="card"><details id="historial"${historial.abierto ? ' open' : ''}><summary>Historial</summary>
+          <div class="stack"><div class="bar" id="filtros-historial">
+          <label class="field">Desde${campo('desde',historial.desde,'Desde','type="date"')}</label>
+          <label class="field">Hasta${campo('hasta',historial.hasta,'Hasta','type="date"')}</label>
+          <label class="field">Concepto${selector('concepto',historial.concepto,conceptos,'Concepto del historial','Todos')}</label>
+          </div><div class="stack" id="filas-historial">${historial.abierto ? tablaHistorial() : ''}</div></div>
+        </details></section>`;
+    }
+
+    function tablaHistorial() {
+      const { desde,hasta,concepto } = historial;
+      const filas = vista.registro.filter(fila => (!desde || fila.fecha >= desde) &&
+        (!hasta || fila.fecha <= hasta) && (!concepto || fila.concepto === concepto));
+      if (!filas.length) return '<p class="empty">No hay movimientos con estos filtros.</p>';
+      filas.sort((a,b) => b.fecha.localeCompare(a.fecha));
+      const total = Math.ceil(filas.length / 100);
+      historial.pagina = Math.min(historial.pagina,total - 1);
+      const mostrar = filas.slice(historial.pagina * 100,(historial.pagina + 1) * 100);
+      return tabla(['Fecha','Concepto','Cantidad','Turno','Transportista','Observaciones'],mostrar.map(fila =>
+          `<tr data-historial="${esc(fila.id)}">${celdasHistorial(fila)}</tr>`).join('')) +
+        `<div class="bar pagination">${boton('Anterior','historial-anterior',historial.pagina === 0 ? 'disabled' : '')}
+          <span class="small">Página ${historial.pagina + 1} de ${total} · ${filas.length} movimientos</span>
+          ${boton('Siguiente','historial-siguiente',historial.pagina + 1 === total ? 'disabled' : '')}</div>`;
+    }
+
+    function celdasHistorial(fila) {
+      return [fechaCorta(fila.fecha),fila.concepto,fila.cantidad,fila.turno,fila.transportista,fila.observaciones]
+        .map(valor => '<td>' + esc(valor) + '</td>').join('');
+    }
+
+    function validarHora(hora) {
+      return /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(hora);
+    }
+
+    // Solo acepta la hora escrita bien, HH:MM (08:30): nada se completa ni se corrige solo.
+    // Devuelve '' si está vacía y null si no está escrita así
+    function normalizarHora(texto) {
+      const limpio = String(texto || '').trim();
+      if (!limpio) return '';
+      if (!/^\d{2}:\d{2}$/.test(limpio)) return null;
+      const hora = limpio;
+      return validarHora(hora) ? hora : null;
+    }
+
+    // Qué tiene de malo una hora: mal escrita, o fuera de orden con su pareja (inicio tiene que ser antes que fin)
+    // inicio ↔ fin del mismo trabajador (inicio3 ↔ fin3) y hora_inicio ↔ hora_fin
+    const parHora = nombre => nombre.replace(/inicio|fin/,parte => parte === 'inicio' ? 'fin' : 'inicio');
+    function problemaHora(entrada,fila) {
+      const normal = normalizarHora(entrada.value);
+      if (normal === null) return 'Hora mal escrita: va con el formato HH:MM, por ejemplo 08:30 (o dejala vacía).';
+      const nombre = entrada.dataset.campo;
+      const otra = String(fila?.[parHora(nombre)] ?? '').trim().padStart(5,'0');
+      if (!normal || !validarHora(otra)) return '';
+      if (/fin\d*$/.test(nombre) && normal <= otra) return `La hora de fin tiene que ser después de la de inicio (${otra}).`;
+      if (/inicio\d*$/.test(nombre) && normal >= otra) return `La hora de inicio tiene que ser antes de la de fin (${otra}).`;
+      return '';
+    }
+
+    function horaInvalida(entrada,texto = 'Hora mal escrita: va con el formato HH:MM, por ejemplo 08:30 (o dejala vacía).') {
+      entrada.setAttribute('aria-invalid','true');
+      mensajeGuardado(texto,true);
+      setTimeout(() => { if (entrada.isConnected) { entrada.focus(); entrada.select(); } });
+    }
+
+    // Igual que actualizarAsistencia (Asistencia.gs) de la planilla
+    const COLUMNAS_HOJA = ['A','B','C','D'];
+    const ENCABEZADOS_HOJA = ['Nombre','Estado','Entrada','Salida'];
+    const DEJAN_HORARIO = ['asistió','sale tarde','no culmina la jornada'];
+
+    function horaAsistencia(valor) {
+      const partes = String(valor ?? '').trim().match(/^(\d{1,2}):(\d{2})$/);
+      return Boolean(partes) && Number(partes[1]) <= 23 && Number(partes[2]) <= 59;
+    }
+
+    function convertirHoraAsistencia(hora) {
+      if (!horaAsistencia(hora)) return '';
+      const [horas,minutos] = String(hora).trim().split(':');
+      return String(Number(horas)).padStart(2,'0') + ':' + minutos;
+    }
+
+    function procesarAsistencia(filas,lista) {
+      const texto = valor => String(valor ?? '').trim();
+      const personas = {};
+      const errores = [];
+      const erroresEstado = [];
+      filas.forEach((fila,i) => {
+        const nombre = texto(fila[0]);
+        if (!nombre || nombre.toLowerCase() === 'nombre') return;
+        personas[nombre.toLowerCase()] = { estado:fila[1] ?? '', entrada:fila[2] ?? '', salida:fila[3] ?? '' };
+        const [estado,entrada,salida] = [texto(fila[1]),texto(fila[2]),texto(fila[3])];
+        const numero = i + 2;
+        if (!estado) erroresEstado.push('Revisar ' + nombre);
+        else if (!ASISTENCIA.some(valido => valido.toLowerCase() === estado.toLowerCase())) errores.push('B' + numero);
+        if (!entrada && !salida) return;
+        if (!entrada || !salida) {
+          if (!entrada) errores.push('C' + numero);
+          if (!salida) errores.push('D' + numero);
+          return;
+        }
+        if (!horaAsistencia(entrada)) errores.push('C' + numero);
+        if (!horaAsistencia(salida)) errores.push('D' + numero);
+      });
+      if (erroresEstado.length) return { alerta:[...new Set(erroresEstado)], celdas:errores };
+      if (errores.length) return { alerta:['Revisá estas celdas:',...new Set(errores)], celdas:errores };
+
+      // Columna H en el orden de la lista (G): el estado en la fila del nombre y el horario en la de abajo
+      const resultado = [];
+      for (const { nombre } of lista) {
+        const persona = personas[texto(nombre).toLowerCase()];
+        let estado = persona ? texto(persona.estado) : '';
+        if (estado.toLowerCase() === 'sin asignación de tareas') estado = 'Sin tarea asignada';
+        if (estado.toLowerCase() === 'no asistió') estado = 'No salió';
+        if (estado.toLowerCase() === 'certificado') estado = 'Certificación Médica';
+        resultado.push(estado);
+        resultado.push(persona && (persona.entrada !== '' || persona.salida !== '')
+          ? convertirHoraAsistencia(persona.entrada) + ' - ' + convertirHoraAsistencia(persona.salida) : '');
+      }
+      // Las celdas que en la planilla quedarían rojas: nombre sin dato (salvo los que pueden quedar vacíos)
+      // y horario vacío debajo de Asistió, Sale tarde o No culmina la jornada
+      const revisar = [];
+      resultado.forEach((valor,i) => {
+        const persona = lista[Math.floor(i / 2)];
+        if (valor) return;
+        if (i % 2 === 0 && !persona.vacio) revisar.push('Revisar ' + persona.nombre);
+        if (i % 2 === 1 && DEJAN_HORARIO.includes(resultado[i - 1].toLowerCase())) revisar.push('Revisar ' + persona.nombre);
+      });
+      if (revisar.length) return { alerta:[...new Set(revisar)], celdas:[] };
+      return { resultado };
+    }
+
+    function filaHoja(i,fila = []) {
+      return `<tr><th class="num" scope="row">${i + 2}</th>${COLUMNAS_HOJA.map((letra,c) =>
+        `<td><input class="celda" data-fila="${i}" data-col="${c}" value="${esc(fila[c] ?? '')}" aria-label="${letra}${i + 2}" autocomplete="off" spellcheck="false"></td>`).join('')}</tr>`;
+    }
+
+    function cuerpoHoja() {
+      const total = Math.max(40,vista.filas.length + 15);
+      return `<tr><th class="num" scope="row">1</th>${ENCABEZADOS_HOJA.map(texto => `<td class="enc">${texto}</td>`).join('')}</tr>` +
+        Array.from({ length:total },(_,i) => filaHoja(i,vista.filas[i])).join('');
+    }
+
+    function cuerpoResumen() {
+      return vista.lista.flatMap(({ nombre },i) => [[nombre,''],['Horario','horario']].map(([texto,clase],j) => {
+        const n = i * 2 + j;
+        return `<tr><th class="num" scope="row">${n + 1}</th><td class="${clase}" title="${esc(texto)}">${esc(texto)}</td>
+          <td class="res" data-h="${n}">${esc(vista.resultado?.[n] ?? '')}</td></tr>`;
+      })).join('');
+    }
+
+    function renderAsistencia() {
+      return `<section class="card stack"><div class="bar">
+        ${boton('Actualizar asistencia','actualizar-asistencia','','')}
+        ${boton('Copiar resultado','copiar-asistencia',vista.resultado ? 'id="copiar-asistencia"' : 'id="copiar-asistencia" disabled','sec')}
+        ${boton('Borrar datos','borrar-asistencia','','sec danger')}</div>
+        <p class="small">Pegá la asistencia con Ctrl+V en la celda A2 (Nombre, Estado, Entrada y Salida). Después tocá
+          <strong>Actualizar asistencia</strong>: arma la columna H en el orden de la lista y la copiás entera con <strong>Copiar resultado</strong>.</p>
+        <div class="hojas">
+          <div><p class="hoja-t">Asistencia pegada</p><div class="hoja-wrap"><table class="hoja" id="hoja-pegado">
+            <thead><tr><th class="num"></th>${COLUMNAS_HOJA.map(letra => `<th scope="col">${letra}</th>`).join('')}</tr></thead>
+            <tbody>${cuerpoHoja()}</tbody></table></div></div>
+          <div><p class="hoja-t">Resultado</p><div class="hoja-wrap"><table class="hoja" id="hoja-resumen">
+            <thead><tr><th class="num"></th><th scope="col">G</th><th scope="col">H</th></tr></thead>
+            <tbody>${cuerpoResumen()}</tbody></table></div></div>
+        </div></section>`;
+    }
+
+    // Lo pegado se guarda sin las filas vacías del final
+    function guardarHoja(inmediato) {
+      const filas = vista.filas.map(fila => COLUMNAS_HOJA.map((_,c) => String(fila?.[c] ?? '')));
+      while (filas.length && filas.at(-1).every(valor => !valor.trim())) filas.pop();
+      const dia = fecha;
+      programarGuardado('asistencia_hoja/' + dia,valores => Datos.guardarAsistencia(dia,valores),{ filas },inmediato);
+    }
+
+    function celdaHoja(i,c) {
+      return $('hoja-pegado')?.querySelector(`.celda[data-fila="${i}"][data-col="${c}"]`);
+    }
+
+    function pegarEnHoja(celda,texto) {
+      const filas = texto.replace(/\r/g,'').replace(/\n$/,'').split('\n').map(linea => linea.split('\t'));
+      const fila0 = Number(celda.dataset.fila);
+      const col0 = Number(celda.dataset.col);
+      filas.forEach((columnas,i) => columnas.forEach((valor,j) => {
+        if (col0 + j > 3) return;
+        for (let k = vista.filas.length; k <= fila0 + i; k++) vista.filas[k] = ['','','',''];
+        vista.filas[fila0 + i] ??= ['','','',''];
+        vista.filas[fila0 + i][col0 + j] = valor.trim();
+      }));
+      for (let k = 0; k < vista.filas.length; k++) vista.filas[k] ??= ['','','',''];
+      $('hoja-pegado').tBodies[0].innerHTML = cuerpoHoja();
+      celdaHoja(fila0,col0)?.focus();
+      guardarHoja(true);
+    }
+
+    function agrupar(filas,campo) {
+      const grupos = new Map();
+      for (const fila of filas) {
+        const grupo = fila[campo] || '';
+        if (!grupos.has(grupo)) grupos.set(grupo,[]);
+        grupos.get(grupo).push(fila);
+      }
+      return grupos;
+    }
+
+    const SUBFORMATOS = {
+      formato:['Tareas','bloque'],
+      ferias_formato:['Ferias','feria'],
+      bolsas_conceptos:['Conceptos de bolsas','concepto'],
+      asistencia_lista:['Lista de asistencia','nombre']
+    };
+    const editorCampos = {
+      formato:[['turno','Turno','turno'],['bloque','Nombre del bloque'],['info','Comienzo, horario y recursos (una línea por dato)','lineas'],['trabajadores','Cantidad de trabajadores','entero']],
+      tareas:[['dias','Días','dias'],['tipo','Tipo','tipo'],['municipio','Municipio'],['tarea','Tarea','texto'],['mensaje','Mensaje','texto'],['detalle','Detalle','texto']],
+      ferias_formato:[['dias','Días','dias'],['municipio','Municipio'],['circuito','Circuito'],['direccion','Dirección'],['inicio','Link de inicio'],['fin','Link de fin']],
+      bolsas_conceptos:[['concepto','Concepto'],['cantidad','Cantidad','entero'],['turno','Turno','turno-opcional'],['no_martes_miercoles','No va martes ni miércoles','check']],
+      asistencia_lista:[['nombre','Nombre'],['vacio','Puede quedar sin dato (no pide revisarlo)','check']]
+    };
+    const requeridos = { formato:['turno','bloque','trabajadores'], tareas:['tipo','tarea'],
+      ferias_formato:['direccion'], bolsas_conceptos:['concepto','cantidad'], asistencia_lista:['nombre'] };
+
+    const DIA_CORTO = { LUNES:'LUN', MARTES:'MAR', 'MIÉRCOLES':'MIE', JUEVES:'JUE', VIERNES:'VIE', 'SÁBADO':'SAB', DOMINGO:'DOM' };
+
+    // Botones chicos de cada fila: subir, bajar, editar (solo bloques) y borrar
+    function accionesFormato(fila,i,lista,padre = '',editar = false) {
+      const attrs = `data-id="${esc(fila.id)}" data-padre="${esc(padre)}"`;
+      const mover = (texto,etiqueta,destino) => boton(texto,'mover-formato',`${attrs} aria-label="${etiqueta}" title="${etiqueta}"` +
+        (destino ? ` data-destino="${esc(destino.id)}"` : ' disabled'),'sec sm ico');
+      return `<div class="acciones-f">${mover('↑','Subir',lista[i - 1])}${mover('↓','Bajar',lista[i + 1])}
+        ${editar ? boton('✎','editar-formato',`${attrs} aria-label="Editar bloque" title="Editar bloque"`,'sec sm ico') : ''}
+        ${boton('×','borrar-formato',`${attrs} aria-label="Borrar" title="Borrar"`,'sec sm ico danger')}</div>`;
+    }
+
+    // Una celda editable según el tipo de campo (igual que en el editor)
+    function campoFormato([nombre,label,tipo],fila,padre = '') {
+      const attrs = `data-f="${nombre}" data-tipo="${tipo || ''}" data-id="${esc(fila.id)}" data-padre="${esc(padre)}"`;
+      const valor = fila[nombre] ?? '';
+      if (tipo === 'dias') return `<div class="dias-f" role="group" aria-label="${label}">${DIAS.map(dia =>
+        `<label><input type="checkbox" ${attrs} value="${dia}"${(fila.dias || []).includes(dia) ? ' checked' : ''}><span>${DIA_CORTO[dia]}</span></label>`).join('')}</div>`;
+      if (tipo === 'check') return `<input type="checkbox" ${attrs} aria-label="${label}"${valor ? ' checked' : ''}>`;
+      if (tipo === 'texto') return `<textarea class="in" ${attrs} aria-label="${label}" rows="3">${esc(valor)}</textarea>`;
+      if (['turno','turno-opcional','tipo'].includes(tipo)) {
+        const opciones = tipo === 'tipo' ? TIPOS : TURNOS;
+        const valores = valor && !opciones.includes(valor) ? [valor,...opciones] : opciones;
+        return `<select class="sel" ${attrs} aria-label="${label}">${opcion('',tipo === 'turno-opcional' ? 'Sin turno' : 'Elegí',valor)}
+          ${valores.map(item => opcion(item,item,valor)).join('')}</select>`;
+      }
+      const numero = tipo === 'entero' ? ' type="number" min="0" step="1"' : '';
+      return `<input class="in" ${attrs} aria-label="${label}" value="${esc(valor)}"${numero} autocomplete="off">`;
+    }
+
+    const COLUMNAS_FORMATO = [['Bloque','col-bloque'],['Días','col-dias'],['Tipo','col-tipo'],['Municipio','col-municipio-f'],
+      ['Tarea','col-tarea'],['Mensaje','col-mensaje'],['Detalle','col-detalle'],['','col-acciones']];
+
+    function tablaFormatoTareas() {
+      const orden = TURNOS.concat(opcionesUnicas(vista.map(b => b.turno)).filter(turno => !TURNOS.includes(turno)));
+      const grupos = [...agrupar([...vista].sort((a,b) => orden.indexOf(a.turno) - orden.indexOf(b.turno)),'turno')];
+      const campos = Object.fromEntries(editorCampos.tareas.map(def => [def[0],def]));
+      let color = 0;
+      const cuerpo = grupos.map(([turno,bloques]) =>
+        `<tbody class="shift"><tr class="shift"><td colspan="${COLUMNAS_FORMATO.length}">${esc(turno || 'Sin turno')}</td></tr></tbody>` +
+        bloques.map((bloque,i) => {
+          const clase = color++ % 2 ? 'bloque-alterno' : '';
+          const filas = Math.max(1,bloque.tareas.length);
+          const info = celda('Bloque',`<div class="task">${esc(bloque.bloque)}</div><div class="lines">${esc((bloque.info || []).join('\n'))}</div>
+            <div class="small">${esc(bloque.trabajadores)} ${Number(bloque.trabajadores) === 1 ? 'trabajador' : 'trabajadores'}</div>
+            ${accionesFormato(bloque,i,bloques,'',true)}
+            ${boton('+ Tarea','agregar-formato',`data-padre="${esc(bloque.id)}"`,'sec sm')}`,'bloque',`rowspan="${filas}"`);
+          const tareas = bloque.tareas.length ? bloque.tareas.map((tarea,j) => `<tr>${j === 0 ? info : ''}
+            ${celda('Días',campoFormato(campos.dias,tarea,bloque.id))}
+            ${celda('Tipo',campoFormato(campos.tipo,tarea,bloque.id))}
+            ${celda('Municipio',campoFormato(campos.municipio,tarea,bloque.id))}
+            ${celda('Tarea',campoFormato(campos.tarea,tarea,bloque.id),'col-tarea')}
+            ${celda('Mensaje',campoFormato(campos.mensaje,tarea,bloque.id))}
+            ${celda('Detalle',campoFormato(campos.detalle,tarea,bloque.id))}
+            ${celda('',accionesFormato(tarea,j,bloque.tareas,bloque.id))}</tr>`).join('') :
+            `<tr>${info}<td colspan="${COLUMNAS_FORMATO.length - 1}" class="small">Este bloque todavía no tiene tareas.</td></tr>`;
+          return `<tbody class="${clase}" data-bloque="${esc(bloque.id)}">${tareas}</tbody>`;
+        }).join('')).join('');
+      return `<div class="tabla-wrap jornada-wrap"><table class="tabla jornada formato-tabla">
+        <colgroup><col style="width:170px"><col style="width:150px"><col style="width:150px"><col style="width:90px">
+          <col style="width:230px"><col><col style="width:210px"><col style="width:120px"></colgroup>
+        <thead><tr>${COLUMNAS_FORMATO.map(([label]) => `<th scope="col">${label}</th>`).join('')}</tr></thead>${cuerpo}</table></div>`;
+    }
+
+    function tablaFormatoLista() {
+      const campos = editorCampos[formatoActivo];
+      return `<div class="tabla-wrap"><table class="tabla lista-f">
+        <thead><tr>${campos.map(([,label]) => `<th scope="col">${esc(label)}</th>`).join('')}<th scope="col"></th></tr></thead>
+        <tbody>${vista.map((fila,i) => `<tr>${campos.map(def => celda(def[1],campoFormato(def,fila))).join('')}
+          ${celda('',accionesFormato(fila,i,vista))}</tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function renderFormato() {
+      const opciones = Object.entries(SUBFORMATOS).map(([clave,[titulo]]) =>
+        boton(titulo,'subformato',`data-formato="${clave}" aria-pressed="${clave === formatoActivo}"`,clave === formatoActivo ? 'sec sm on' : 'sec sm')).join('');
+      const tabla = formatoActivo === 'formato' ? tablaFormatoTareas() : tablaFormatoLista();
+      return `<section class="card stack">
+          <div class="bar format-tabs" aria-label="Plantillas">${opciones}</div>
+          <div class="bar">${boton('+ Agregar ' + SUBFORMATOS[formatoActivo][1],'agregar-formato','','')}
+            ${boton('Volver a cargar datos de prueba','reiniciar','','sec danger')}</div>
+          <p class="small">Los cambios se guardan solos y valen para las jornadas que se creen desde ahora; las ya creadas no cambian.</p>
+        </section>${vista.length ? `<section class="card">${tabla}</section>` : vacio('Todavía no hay filas en este formato.')}`;
+    }
+
+    // Guarda una celda del formato (cambio de casilla, lista o texto al salir)
+    function guardarCeldaFormato(control) {
+      const { f:nombre,tipo,id,padre } = control.dataset;
+      let valor;
+      if (tipo === 'dias') valor = [...control.closest('.dias-f').querySelectorAll('input:checked')].map(casilla => casilla.value);
+      else if (tipo === 'check') valor = control.checked;
+      else if (tipo === 'entero') valor = control.value === '' ? '' : Number(control.value);
+      else valor = control.value.trim();
+      const lista = padre ? 'tareas' : formatoActivo;
+      if ((requeridos[lista] || []).includes(nombre) && (valor === '' || (Array.isArray(valor) && !valor.length))) {
+        control.setAttribute('aria-invalid','true');
+        mensajeGuardado('Ese dato es obligatorio: no se guardó.',true);
+        return;
+      }
+      control.removeAttribute('aria-invalid');
+      const fila = (padre ? vista.find(bloque => bloque.id === padre)?.tareas : vista)?.find(item => item.id === id);
+      if (fila) fila[nombre] = valor;
+      const formato = formatoActivo;
+      programarGuardado(['formato',formato,id].join('/'),valores => Datos.guardarFila(formato,null,id,valores,padre || undefined),{ [nombre]:valor },true);
+    }
+
+    function abrirDialogo(titulo,html) {
+      $('dialogo-titulo').textContent = titulo;
+      $('dialogo-contenido').innerHTML = html;
+      if (!$('dialogo').open) $('dialogo').showModal();
+      $('dialogo-contenido').querySelector('[data-enfocar]')?.focus();
+    }
+
+    function cerrarDialogo() {
+      dialogoActivo = null;
+      $('dialogo').close();
+    }
+
+    function abrirPersonas(actual,callback,extra = false) {
+      const lista = opcionesUnicas([actual,...transportistas]);
+      const render = () => {
+        const consulta = $('buscar-persona').value.trim();
+        const buscarNombre = buscar(consulta);
+        const coincidencias = lista.filter(nombre => buscar(nombre).includes(buscarNombre));
+        $('opciones-persona').innerHTML =
+          (actual && !extra ? boton('Quitar transportista','elegir-persona','data-valor=""') : '') +
+          coincidencias.map(nombre => boton(nombre,'elegir-persona',`data-valor="${esc(nombre)}"`)).join('') +
+          (extra && consulta && !lista.some(nombre => buscar(nombre) === buscarNombre) ?
+            boton('Agregar `' + consulta + '»','elegir-persona',`data-valor="${esc(consulta)}"`) : '') +
+          (!coincidencias.length && (!extra || !consulta) ? '<p class="empty">No hay coincidencias.</p>' : '');
+      };
+      dialogoActivo = { persona:callback };
+      abrirDialogo(extra ? 'Agregar transportista' : 'Elegir transportista',
+        '<div class="stack"><input class="in" type="search" data-enfocar id="buscar-persona" aria-label="Buscar por nombre" placeholder="Buscar por nombre"><div class="dialog-list" id="opciones-persona"></div></div>');
+      $('buscar-persona').oninput = render;
+      render();
+    }
+
+    async function abrirFerias() {
+      const dia = fecha;
+      const opciones = await Datos.leerFeriasDisponibles(dia);
+      if (pestana !== 'ferias' || fecha !== dia) return;
+      const texto = opciones.map(feria => `<label class="check"><input type="checkbox" value="${esc(feria.id)}" data-feria>
+        <span><strong>${esc(feria.direccion)}</strong><br><span class="small">${esc(feria.municipio)} — ${esc(feria.circuito)}</span></span></label>`).join('');
+      const html = opciones.length ? `<div class="stack">
+        <div class="bar">${boton('Seleccionar todas','ferias-todas')}${boton('Deseleccionar todas','ferias-ninguna')}</div>
+        <div class="dialog-list">${texto}</div><div class="bar"><span id="ferias-contador" role="status"></span>
+        ${boton('Generar ferias','generar-ferias','disabled','')}</div></div>` :
+        '<p class="empty">No hay más ferias en el formato para hoy.</p>';
+      dialogoActivo = { dia };
+      abrirDialogo('Elegir ferias del día',html);
+      if (opciones.length) contarFerias();
+    }
+
+    function contarFerias() {
+      const elegidas = $('dialogo-contenido').querySelectorAll('[data-feria]:checked');
+      $('ferias-contador').textContent = elegidas.length === 1 ? '1 feria seleccionada' : elegidas.length + ' ferias seleccionadas';
+      $('dialogo-contenido').querySelector('[data-accion="generar-ferias"]').disabled = !elegidas.length;
+    }
+
+    function campoEditor([nombre,label,tipo],actual,obligatorio) {
+      const valor = actual ?? '';
+      const requerido = obligatorio ? ' required' : '';
+      if (tipo === 'dias') return `<fieldset><legend>${label}</legend><div class="actions">
+        ${DIAS.map(dia => `<label class="check"><input type="checkbox" name="dias" value="${dia}"${valor.includes(dia) ? ' checked' : ''}>${dia}</label>`).join('')}</div></fieldset>`;
+      if (tipo === 'check') return `<label class="check"><input type="checkbox" name="${nombre}"${valor ? ' checked' : ''}>${label}</label>`;
+      let entrada;
+      if (tipo === 'texto' || tipo === 'lineas') {
+        entrada = `<textarea class="in" name="${nombre}"${requerido}>${esc(tipo === 'lineas' && Array.isArray(valor) ? valor.join('\n') : valor)}</textarea>`;
+      } else if (['turno','turno-opcional','tipo'].includes(tipo)) {
+        const opciones = tipo === 'tipo' ? TIPOS : TURNOS;
+        const valores = valor && !opciones.includes(valor) ? [valor,...opciones] : opciones;
+        entrada = `<select class="sel" name="${nombre}"${requerido}>${opcion('',tipo === 'turno-opcional' ? 'Sin turno' : 'Elegí una opción',valor)}
+          ${valores.map(item => opcion(item,item,valor)).join('')}</select>`;
+      } else {
+        const numero = tipo === 'entero' ? ` type="number" min="${nombre === 'trabajadores' ? 1 : 0}" step="1"` : '';
+        entrada = `<input class="in" name="${nombre}" value="${esc(valor)}"${numero}${requerido}>`;
+      }
+      return `<label class="field">${label}${entrada}</label>`;
+    }
+
+    function abrirEditor(id,padre) {
+      const lista = padre ? 'tareas' : formatoActivo;
+      const origen = padre ? vista.find(fila => fila.id === padre).tareas : vista;
+      const fila = origen.find(fila => fila.id === id) || (lista === 'formato' ? { trabajadores:1 } : {});
+      const titulo = padre ? 'tarea' : SUBFORMATOS[lista][1];
+      dialogoActivo = { lista,id,padre,formato:formatoActivo };
+      abrirDialogo((id ? 'Editar ' : 'Agregar ') + titulo,`<form class="format-grid" data-formulario="formato">
+        ${editorCampos[lista].map(def => campoEditor(def,fila[def[0]],requeridos[lista].includes(def[0]))).join('')}
+        <div class="bar"><button class="btn">Guardar</button></div></form>`);
+    }
+
+    function valoresEditor(form,lista) {
+      const valores = new FormData(form);
+      return Object.fromEntries(editorCampos[lista].map(([nombre,,tipo]) => {
+        const valor = String(valores.get(nombre) ?? '').trim();
+        if (tipo === 'dias') return [nombre,valores.getAll(nombre)];
+        if (tipo === 'check') return [nombre,valores.has(nombre)];
+        if (tipo === 'entero') return [nombre,Number(valor)];
+        if (tipo === 'lineas') return [nombre,valor.split('\n').map(linea => linea.trim()).filter(Boolean)];
+        return [nombre,valor];
+      }));
+    }
+
+    function render() {
+      programarCuentas();
+      const funciones = {
+        jornada:renderJornada, ferias:() => renderRecorridos(false), acopios:() => renderRecorridos(true),
+        bolsas:renderBolsas, asistencia:renderAsistencia, formato:renderFormato
+      };
+      $('panel').innerHTML = funciones[pestana]();
+    }
+
+    function dibujarPestanas() {
+      $('cats').innerHTML = Object.entries(PESTANAS).filter(([id]) => id !== 'formato' || admin).map(([id,texto]) =>
+        `<button type="button" data-pestana="${id}"><svg aria-hidden="true" viewBox="0 0 24 24">${ICONOS[id]}</svg>${texto}${
+          CON_CUENTA.includes(id) ? `<span class="cuenta" data-cuenta="${id}" hidden></span>` : ''}</button>`).join('');
+    }
+
+    // Pendientes del día: en la jornada, cada trabajador sin estado final; en ferias y acopios, los recorridos sin terminar
+    const CON_CUENTA = ['jornada','ferias','acopios','bolsas'];
+    let cuadroCuentas = 0;
+    function programarCuentas() {
+      cancelAnimationFrame(cuadroCuentas);
+      cuadroCuentas = requestAnimationFrame(() => actualizarCuentas().catch(() => {}));
+    }
+
+    async function actualizarCuentas() {
+      if (!fecha) return;
+      const dia = fecha;
+      const leidos = {
+        jornada:pestana === 'jornada' ? vista : await Datos.leerJornada(dia),
+        ferias:pestana === 'ferias' ? vista : await Datos.leerFilas('ferias',dia),
+        acopios:pestana === 'acopios' ? vista : await Datos.leerFilas('acopios',dia),
+        bolsas:pestana === 'bolsas' ? vista.filas : (await Datos.leerBolsas(dia)).filas
+      };
+      if (dia !== fecha) return;
+      const cuentas = {
+        jornada:(leidos.jornada || []).flatMap(bloque => bloque.tareas.flatMap(tarea => estadosTarea(bloque,tarea)))
+          .filter(estado => !ESTADOS_FINALES.includes(estado)).length,
+        ferias:(leidos.ferias || []).filter(fila => colorRecorrido(fila) !== 'terminada').length,
+        acopios:(leidos.acopios || []).filter(fila => colorRecorrido(fila) !== 'terminada').length,
+        bolsas:(leidos.bolsas || []).filter(fila => fila.turno && !fila.transportista).length
+      };
+      for (const id of CON_CUENTA) {
+        const marca = $('cats').querySelector(`[data-cuenta="${id}"]`);
+        if (!marca) continue;
+        marca.hidden = !cuentas[id];
+        marca.textContent = cuentas[id];
+        marca.setAttribute('aria-label',`${cuentas[id]} pendientes`);
+      }
+    }
+
+    async function cargarVista(otraPestana = pestana) {
+      const version = ++secuencia;
+      await procesarPendientes();
+      if (version !== secuencia) return;
+      diaCalendario = calendario.format(new Date());
+      const hoy = await Datos.fechaOperativa(diaCalendario);
+      if (version !== secuencia) return;
+      if (otraPestana !== pestana || hoy !== fecha) $('panel').replaceChildren();
+      if (hoy !== fecha) { indicadorJornada = 'total'; erroresCierre.clear(); }
+      pestana = otraPestana;
+      fecha = hoy;
+      for (const boton of $('cats').querySelectorAll('button')) {
+        const activa = boton.dataset.pestana === pestana;
+        boton.classList.toggle('on',activa);
+        if (activa) boton.setAttribute('aria-current','page');
+        else boton.removeAttribute('aria-current');
+      }
+      const leer = {
+        jornada:() => Datos.leerJornada(fecha), ferias:() => Datos.leerFilas('ferias',fecha),
+        acopios:() => Datos.leerFilas('acopios',fecha), bolsas:() => Datos.leerBolsas(fecha),
+        asistencia:() => Datos.leerAsistencia(fecha),
+        formato:() => Datos.leerFormato(formatoActivo)
+      };
+      const siguiente = await leer[pestana]();
+      if (version !== secuencia) return;
+      vista = siguiente;
+      render();
+    }
+
+    function viajar(otraPestana) {
+      cerrarDialogo();
+      return cargarVista(otraPestana).catch(() => mensajeGuardado('No se pudieron leer los datos locales.',true));
+    }
+
+    function pestanaDeUrl() {
+      const nombre = location.hash.slice(1);
+      return Object.hasOwn(PESTANAS,nombre) && (nombre !== 'formato' || admin) ? nombre : 'jornada';
+    }
+
+    function filaDeElemento(elemento) {
+      const tr = elemento.closest('tr[data-id]');
+      if (!tr) return {};
+      const id = tr.dataset.id;
+      if (pestana === 'jornada') {
+        const bloque = vista.find(fila => fila.id === tr.closest('tbody').dataset.bloque);
+        return { tr,bloque,fila:bloque?.tareas.find(tarea => tarea.id === id) };
+      }
+      const filas = pestana === 'bolsas' ? vista.filas : vista;
+      return { tr,fila:filas.find(fila => fila.id === id) };
+    }
+
+    function cambiaJornada(tr,bloque,fila,cambios,inmediato) {
+      Object.assign(fila,cambios);
+      const dia = fecha;
+      programarGuardado(['jornada',dia,fila.id].join('/'),valores => Datos.guardarTarea(dia,bloque.id,fila.id,valores),cambios,inmediato);
+      revisarCierre(tr,bloque,fila);
+      const cambiados = Object.keys(cambios).filter(campo => /^estado\d*$/.test(campo));
+      if (cambiados.length) {
+        cambiados.forEach(campo => actualizarEstado(tr,fila[campo],campo));
+        $('indicadores').innerHTML = kpisJornada(vista);
+        const [,estados] = INDICADORES_JORNADA[indicadorJornada];
+        if (estados && !estadosTarea(bloque,fila).some(estado => estados.includes(estado))) {
+          const tieneFoco = filasMismaTarea(tr).some(fila => fila.contains(document.activeElement));
+          actualizarTablaJornada();
+          if (tieneFoco) $('indicadores').querySelector('[aria-pressed="true"]').focus();
+        }
+      }
+    }
+
+    function actualizarTablaJornada() {
+      $('tabla-jornada').innerHTML = tablaJornada();
+    }
+
+    // Las filas de una misma tarea (1.º y 2.º trabajador) comparten data-id
+    function filasMismaTarea(tr) {
+      const cuerpo = tr.closest('tbody');
+      return cuerpo ? [...cuerpo.querySelectorAll('tr[data-id]')].filter(fila => fila.dataset.id === tr.dataset.id) : [tr];
+    }
+
+    function actualizarEstado(tr,estado,campo = 'estado') {
+      const selector = filasMismaTarea(tr).map(fila => fila.querySelector(`[data-campo="${campo}"]`)).find(Boolean);
+      if (!selector) return;
+      selector.value = estado;
+      const etiqueta = selector.closest('.est');
+      etiqueta.className = 'est ' + claseEstado(estado);
+    }
+
+    function cambioBolsa(tr,fila,cambios,inmediato) {
+      // Las filas diarias y el historial comparten referencias en el adaptador local.
+      Object.assign(vista.registro.find(mov => mov.id === fila.id),cambios);
+      persistirFila('bolsas_registro',fila,cambios,inmediato);
+      tr.classList.toggle('falta-persona',Boolean(fila.turno && !fila.transportista));
+      programarCuentas();
+      if (['concepto','cantidad','observaciones'].some(campo => Object.hasOwn(cambios,campo))) {
+        $('stock').textContent = textoStock(calcularStock(vista.registro));
+      }
+      if (!$('historial').open) return;
+      if (historial.concepto && Object.hasOwn(cambios,'concepto')) {
+        $('filas-historial').innerHTML = tablaHistorial();
+      } else {
+        const filaHistorial = [...$('filas-historial').querySelectorAll('[data-historial]')]
+          .find(tr => tr.dataset.historial === fila.id);
+        if (filaHistorial) filaHistorial.innerHTML = celdasHistorial(fila);
+      }
+    }
+
+    function actualizarDireccion(tr,fila) {
+      const calculados = separarDireccion(fila.direccion || '');
+      tr.querySelector('[data-aviso-direccion]').hidden = !fila.direccion || Boolean(calculados);
+      if (!calculados) return {};
+      const cambios = {};
+      for (const nombre of ['inicio','fin']) {
+        if (!fila[nombre] && calculados[nombre]) {
+          cambios[nombre] = calculados[nombre];
+          tr.querySelector(`[data-campo="${nombre}"]`).value = cambios[nombre];
+          tr.querySelector(`[data-mapa="${nombre}"]`).innerHTML = linkMapa(cambios[nombre],'Abrir en Maps');
+        }
+      }
+      return cambios;
+    }
+
+
+    function editarOperativa(evento) {
+      const entrada = evento.target;
+      const nombre = entrada.dataset.campo;
+      if (!nombre) return;
+      const final = evento.type === 'change';
+      if (entrada.matches('select,input[type="checkbox"]') && !final) return;
+      if (entrada.closest('#filtros-historial')) {
+        if (final) {
+          historial[nombre] = entrada.value;
+          historial.pagina = 0;
+          $('filas-historial').innerHTML = tablaHistorial();
+        }
+        return;
+      }
+      const { tr,bloque,fila } = filaDeElemento(entrada);
+      if (!fila) return;
+      let valor = entrada.value;
+      const esHora = ['hora_inicio','hora_fin'].includes(nombre) ||
+        (pestana === 'jornada' && ['inicio','fin'].includes(nombre)) ||
+        (pestana === 'jornada' && /^(inicio|fin)\d+$/.test(nombre));
+      if (esHora) {
+        // La hora se guarda recién al salir de la celda y solo si es válida (o vacía)
+        const normal = normalizarHora(valor);
+        if (!final) {
+          if (normal !== null) entrada.removeAttribute('aria-invalid');
+          return;
+        }
+        const problema = problemaHora(entrada,fila);
+        if (problema) {
+          horaInvalida(entrada,problema);
+          return;
+        }
+        entrada.value = valor = normal;
+        entrada.removeAttribute('aria-invalid');
+        if (fila[nombre] === valor) return;
+        if (pestana === 'jornada') {
+          // Lo que hacía el botón Ahora: con hora de inicio queda en proceso; con hora de fin, realizada
+          // Cada trabajador tiene su estado: inicio2/fin2 cambian estado2, inicio3/fin3 cambian estado3...
+          const cambios = { [nombre]:valor };
+          const campoEstado = 'estado' + nombre.replace(/\D/g,'');
+          if (valor && !fila[nombre] && !ESTADOS_FINALES.includes(fila[campoEstado])) cambios[campoEstado] = /^fin/.test(nombre) ? REALIZADA : EN_PROCESO;
+          cambiaJornada(tr,bloque,fila,cambios,true);
+          return;
+        }
+      }
+      if (pestana === 'jornada' && /^transportista\d*$/.test(nombre)) {
+        if (final) personaJornada(tr,bloque,fila,nombre,valor);
+        return;
+      }
+      if (nombre === 'cantidad') {
+        if (!entrada.validity.valid) return;
+        valor = valor === '' ? '' : Number(valor);
+      }
+      const cambios = { [nombre]:valor };
+      if (final && !esHora && !entrada.matches('select') && nombre !== 'direccion' && fila[nombre] === valor) return;
+      if (pestana === 'jornada') {
+        cambiaJornada(tr,bloque,fila,cambios,final);
+        return;
+      }
+      if (pestana === 'bolsas') {
+        if (nombre === 'concepto') {
+          cambios.cantidad = cantidadConcepto(valor);
+          tr.querySelector('[data-campo="cantidad"]').value = cambios.cantidad;
+        }
+        cambioBolsa(tr,fila,cambios,final);
+        return;
+      }
+      if (pestana === 'acopios' && nombre === 'direccion') {
+        if (final) Object.assign(cambios,actualizarDireccion(tr,{ ...fila,...cambios }));
+        else tr.querySelector('[data-aviso-direccion]').hidden = !valor || Boolean(separarDireccion(valor));
+      }
+      persistirFila(pestana === 'respaldo' ? 'respaldo_dia' : pestana,fila,cambios,final);
+      if (pestana === 'ferias' || pestana === 'acopios') { tr.className = colorRecorrido(fila); programarCuentas(); }
+      if (nombre === 'estado') actualizarEstado(tr,valor);
+      if (pestana === 'acopios' && ['inicio','fin'].includes(nombre)) {
+        tr.querySelector(`[data-mapa="${nombre}"]`).innerHTML = linkMapa(valor,'Abrir en Maps');
+      }
+    }
+
+    // Elegir el transportista de una fila completa las filas del mismo bloque que siguen sin nadie,
+    // como hacía la celda combinada de la planilla
+    function personaJornada(tr,bloque,fila,nombre,valor) {
+      const delBloque = bloque.transportistas || [];
+      const numero = Number(nombre.replace(/\D/g,'')) || 1;
+      const actual = tarea => tarea[nombre] ?? delBloque[numero - 1] ?? '';
+      // El 2.º (3.º...) trabajador solo se completa en las tareas que tienen su fila
+      const vacias = valor ? bloque.tareas.filter(tarea => tarea !== fila && !actual(tarea) &&
+        cantidadTrabajadores(bloque,tarea) >= numero) : [];
+      cambiaJornada(tr,bloque,fila,{ [nombre]:valor },true);
+      const dia = fecha;
+      const cuerpo = tr.closest('tbody');
+      for (const tarea of vacias) {
+        tarea[nombre] = valor;
+        programarGuardado(['jornada',dia,tarea.id].join('/'),valores => Datos.guardarTarea(dia,bloque.id,tarea.id,valores),{ [nombre]:valor },true);
+        const select = [...cuerpo.querySelectorAll('tr[data-id]')].filter(fila => fila.dataset.id === tarea.id)
+          .map(fila => fila.querySelector(`[data-campo="${nombre}"]`)).find(Boolean);
+        if (select) select.value = valor;
+      }
+    }
+
+    async function copiar(texto,aviso = 'Mensaje copiado') {
+      try {
+        await navigator.clipboard.writeText(texto);
+      } catch {
+        const textoSeleccionado = document.createElement('textarea');
+        textoSeleccionado.value = texto;
+        textoSeleccionado.style.position = 'fixed';
+        textoSeleccionado.style.opacity = '0';
+        document.body.append(textoSeleccionado);
+        textoSeleccionado.select();
+        let copiado;
+        try { copiado = document.execCommand('copy'); }
+        finally { textoSeleccionado.remove(); }
+        if (!copiado) throw new Error('Portapapeles no disponible.');
+      }
+      avisoCopia(aviso);
+    }
+
+    let avisoTimer;
+    function avisoCopia(texto) {
+      let aviso = $('aviso-copia');
+      if (!aviso) {
+        aviso = document.createElement('div');
+        aviso.id = 'aviso-copia';
+        aviso.className = 'aviso-copia';
+        aviso.setAttribute('role','status');
+        document.body.append(aviso);
+      }
+      aviso.textContent = texto;
+      requestAnimationFrame(() => aviso.classList.add('on'));
+      clearTimeout(avisoTimer);
+      avisoTimer = setTimeout(() => aviso.classList.remove('on'),1800);
+    }
+
+    const acciones = {
+      'filtrar-jornada':control => {
+        const id = control.dataset.indicador;
+        indicadorJornada = indicadorJornada === id ? 'total' : id;
+        for (const indicador of $('indicadores').querySelectorAll('[data-indicador]')) {
+          indicador.setAttribute('aria-pressed',String(indicador.dataset.indicador === indicadorJornada));
+        }
+        actualizarTablaJornada();
+      },
+      'columnas-mensajes':control => {
+        verMensajes = !verMensajes;
+        localStorage.setItem('te2:mensajes',verMensajes ? 'si' : 'no');
+        control.querySelector('[data-verbo]').textContent = verMensajes ? 'Ocultar' : 'Mostrar';
+        actualizarTablaJornada();
+      },
+      'crear-jornada':() => ejecutar(async () => {
+        await Datos.crearJornada(fecha);
+        await cargarVista();
+        mensajeGuardado('Guardado ' + horaActual());
+      }),
+      'cerrar-jornada':() => cerrarJornada(),
+      'agregar-trabajador':(_,{ tr,bloque,fila }) => {
+        const numero = cantidadTrabajadores(bloque,fila) + 1;
+        if (numero > MAX_TRABAJADORES) return;
+        cambiaJornada(tr,bloque,fila,{ n_trabajadores:numero, ['transportista' + numero]:fila['transportista' + numero] ?? '' },true);
+        $('indicadores').innerHTML = kpisJornada(vista);
+        actualizarTablaJornada();
+      },
+      'quitar-trabajador':(control,{ tr,bloque,fila }) => {
+        const lista = trabajadoresTarea(bloque,fila);
+        const numero = Number(control.dataset.numero);
+        const quitado = lista[numero - 1];
+        if (!quitado || numero < 2) return;
+        if ((quitado.transportista || quitado.inicio || quitado.fin || quitado.estado !== SIN_ASIGNAR) &&
+          !confirm(`¿Quitar el ${numero}.º trabajador de esta tarea?`)) return;
+        // Los que siguen suben un lugar (el 4.º pasa a ser el 3.º...) y se borra el último
+        const cambios = { n_trabajadores:lista.length - 1 };
+        for (const t of lista.slice(numero)) {
+          const destino = sufijo(t.numero - 1);
+          Object.assign(cambios,{ ['transportista' + destino]:t.transportista, ['estado' + destino]:t.estado,
+            ['inicio' + destino]:t.inicio, ['fin' + destino]:t.fin });
+        }
+        const ultimo = sufijo(lista.length);
+        Object.assign(cambios,{ ['transportista' + ultimo]:undefined, ['estado' + ultimo]:undefined, ['inicio' + ultimo]:undefined, ['fin' + ultimo]:undefined });
+        cambiaJornada(tr,bloque,fila,cambios,true);
+        $('indicadores').innerHTML = kpisJornada(vista);
+        actualizarTablaJornada();
+      },
+      'copiar-mensaje':(_,{ fila }) => copiar(fila.mensaje),
+      'elegir-ferias':abrirFerias,
+      'agregar-acopio':() => ejecutar(async () => {
+        const fila = await Datos.guardarFila('acopios',fecha,null,{ municipio:'', circuito:'', direccion:'', inicio:'', fin:'', transportista:'', hora_inicio:'', hora_fin:'' });
+        await cargarVista();
+        [...$('panel').querySelectorAll('tr[data-id]')].find(tr => tr.dataset.id === fila.id)?.querySelector('[data-campo="direccion"]').focus();
+        mensajeGuardado('Guardado ' + horaActual());
+      }),
+      'borrar-acopio':(_,{ fila }) => {
+        if (!confirm('¿Borrar esta fila de acopio?')) return;
+        return ejecutar(async () => {
+          await Datos.borrarFila('acopios',fecha,fila.id);
+          await cargarVista();
+          mensajeGuardado('Guardado ' + horaActual());
+        });
+      },
+      'agregar-bolsa':() => abrirDialogo('Agregar movimiento',`<div class="dialog-list">${MOVIMIENTOS.map(concepto =>
+        boton(concepto,'movimiento',`data-valor="${esc(concepto)}"`)).join('')}</div>`),
+      'no-retira':(_,{ tr,fila }) => observacionRapida(tr,fila,NO_RETIRA),
+      feriado:(_,{ tr,fila }) => observacionRapida(tr,fila,FERIADO),
+      'historial-anterior':() => paginaHistorial(-1),
+      'historial-siguiente':() => paginaHistorial(1),
+      'actualizar-asistencia':() => {
+        const { alerta,celdas = [],resultado } = procesarAsistencia(vista.filas,vista.lista);
+        $('hoja-pegado').querySelectorAll('.celda[aria-invalid]').forEach(celda => celda.removeAttribute('aria-invalid'));
+        for (const ref of celdas) $('hoja-pegado').querySelector(`.celda[aria-label="${ref}"]`)?.setAttribute('aria-invalid','true');
+        if (alerta) {
+          abrirDialogo('Asistencia',`<div class="lines">${esc(alerta.join('\n'))}</div>`);
+          return;
+        }
+        vista.resultado = resultado;
+        $('hoja-resumen').tBodies[0].innerHTML = cuerpoResumen();
+        $('copiar-asistencia').disabled = false;
+        const dia = fecha;
+        programarGuardado('asistencia_hoja/' + dia,valores => Datos.guardarAsistencia(dia,valores),{ resultado },true);
+        avisoCopia('Asistencia actualizada');
+      },
+      'copiar-asistencia':() => vista.resultado && copiar(vista.resultado.join('\n'),'Resultado copiado'),
+      'borrar-asistencia':() => {
+        if (!confirm('¿Borrar los datos de asistencia del ' + fechaCorta(fecha) + '?')) return;
+        return ejecutar(async () => {
+          await Datos.borrarAsistencia(fecha);
+          await cargarVista();
+        });
+      },
+      subformato:control => {
+        if (!admin) return;
+        formatoActivo = control.dataset.formato;
+        return cargarVista();
+      },
+      'agregar-formato':control => { if (admin) abrirEditor(null,control.dataset.padre); },
+      'editar-formato':control => { if (admin) abrirEditor(control.dataset.id,control.dataset.padre); },
+      'borrar-formato':control => {
+        if (!admin || !confirm('¿Borrar este elemento del formato?')) return;
+        const { id,padre } = control.dataset;
+        return ejecutar(async () => {
+          await Datos.borrarFila(formatoActivo,null,id,padre);
+          await cargarVista();
+          mensajeGuardado('Guardado ' + horaActual());
+        });
+      },
+      'mover-formato':control => {
+        if (!admin) return;
+        const { id,destino,padre } = control.dataset;
+        return ejecutar(async () => {
+          await Datos.moverFila(formatoActivo,id,destino,padre);
+          await cargarVista();
+          mensajeGuardado('Guardado ' + horaActual());
+        });
+      },
+      reiniciar:() => {
+        if (!admin || !confirm('¿Volver a cargar los datos de prueba? Se reemplazarán los cambios guardados en este navegador.')) return;
+        return ejecutar(async () => {
+          try { await Datos.reiniciar(); }
+          catch {
+            mensajeGuardado('No se pudieron cargar los datos de prueba.',true);
+            return;
+          }
+          $('sin-semilla').hidden = true;
+          await cargarVista();
+          avisoCopia('Datos de prueba cargados');
+        });
+      }
+    };
+
+    function observacionRapida(tr,fila,observaciones) {
+      tr.querySelector('[data-campo="observaciones"]').value = observaciones;
+      cambioBolsa(tr,fila,{ observaciones },true);
+    }
+
+    function paginaHistorial(paso) {
+      historial.pagina += paso;
+      $('filas-historial').innerHTML = tablaHistorial();
+    }
+
+    $('panel').addEventListener('input',editarOperativa);
+    $('panel').addEventListener('change',evento => {
+      const control = evento.target.closest?.('[data-f]');
+      if (control && pestana === 'formato' && admin) guardarCeldaFormato(control);
+    });
+    // Hoja de asistencia: escribir, pegar varias celdas (Ctrl+V desde Excel o Sheets) y moverse con Enter y flechas
+    $('panel').addEventListener('input',evento => {
+      const celda = evento.target.closest?.('.celda');
+      if (!celda || pestana !== 'asistencia') return;
+      const i = Number(celda.dataset.fila);
+      for (let k = vista.filas.length; k <= i; k++) vista.filas[k] = ['','','',''];
+      vista.filas[i][Number(celda.dataset.col)] = celda.value;
+      celda.removeAttribute('aria-invalid');
+      guardarHoja(false);
+    });
+    $('panel').addEventListener('paste',evento => {
+      const celda = evento.target.closest?.('.celda');
+      if (!celda || pestana !== 'asistencia') return;
+      const texto = evento.clipboardData?.getData('text/plain') ?? '';
+      if (!/[\t\n]/.test(texto.replace(/\r?\n$/,''))) return;
+      evento.preventDefault();
+      pegarEnHoja(celda,texto);
+    });
+    $('panel').addEventListener('keydown',evento => {
+      const celda = evento.target.closest?.('.celda');
+      if (!celda || !['Enter','ArrowDown','ArrowUp'].includes(evento.key)) return;
+      const paso = evento.key === 'ArrowUp' || (evento.key === 'Enter' && evento.shiftKey) ? -1 : 1;
+      const destino = celdaHoja(Number(celda.dataset.fila) + paso,celda.dataset.col);
+      if (!destino) return;
+      evento.preventDefault();
+      destino.focus();
+      destino.select();
+    });
+    $('panel').addEventListener('change',editarOperativa);
+    // Si sale otra vez de una hora inválida sin cambiarla, no hay 'change': se la vuelve a marcar
+    $('panel').addEventListener('focusout',evento => {
+      const entrada = evento.target;
+      if (!entrada.matches('.hora .in[aria-invalid="true"]')) return;
+      const problema = problemaHora(entrada,filaDeElemento(entrada).fila);
+      if (problema) horaInvalida(entrada,problema);
+    });
+    $('panel').addEventListener('keydown',evento => {
+      if (!['Enter',' '].includes(evento.key) || !evento.target.matches('.copiable')) return;
+      evento.preventDefault();
+      evento.target.click();
+    });
+    $('panel').addEventListener('click',evento => {
+      if (evento.target.closest('a')) return;
+      const control = evento.target.closest('[data-accion]');
+      if (!control || !acciones[control.dataset.accion]) return;
+      Promise.resolve().then(() => acciones[control.dataset.accion](control,filaDeElemento(control)))
+        .catch(() => mensajeGuardado('No se pudo completar la acción.',true));
+    });
+    $('panel').addEventListener('toggle',evento => {
+      if (evento.target.id !== 'historial' || !evento.target.isConnected) return;
+      historial.abierto = evento.target.open;
+      if (historial.abierto) $('filas-historial').innerHTML = tablaHistorial();
+    },true);
+
+    $('cerrar').onclick = cerrarDialogo;
+    $('dialogo').addEventListener('cancel',() => { dialogoActivo = null; });
+    $('dialogo-contenido').addEventListener('change',evento => {
+      if (evento.target.matches('[data-feria]')) contarFerias();
+    });
+    $('dialogo-contenido').addEventListener('click',evento => {
+      const control = evento.target.closest('[data-accion]');
+      if (!control) return;
+      const accion = control.dataset.accion;
+      if (accion === 'ir-tarea') {
+        cerrarDialogo();
+        const tr = [...$('panel').querySelectorAll('tr[data-id]')].find(fila => fila.dataset.id === control.dataset.id);
+        tr?.scrollIntoView({ block:'center', behavior:'smooth' });
+        tr?.querySelector('select,input')?.focus({ preventScroll:true });
+        return;
+      }
+      if (accion === 'elegir-persona' && dialogoActivo?.persona) {
+        const callback = dialogoActivo.persona;
+        cerrarDialogo();
+        callback(control.dataset.valor);
+      }
+      if (accion === 'ferias-todas' || accion === 'ferias-ninguna') {
+        $('dialogo-contenido').querySelectorAll('[data-feria]').forEach(casilla => { casilla.checked = accion === 'ferias-todas'; });
+        contarFerias();
+      }
+      if (accion === 'generar-ferias') {
+        const ids = [...$('dialogo-contenido').querySelectorAll('[data-feria]:checked')].map(casilla => casilla.value);
+        const dia = dialogoActivo.dia;
+        cerrarDialogo();
+        ejecutar(async () => {
+          await Datos.agregarFerias(dia,ids);
+          await cargarVista();
+          mensajeGuardado('Guardado ' + horaActual());
+        });
+      }
+      if (accion === 'movimiento') {
+        const concepto = control.dataset.valor;
+        const cantidad = cantidadConcepto(concepto);
+        const dia = fecha;
+        cerrarDialogo();
+        ejecutar(async () => {
+          await Datos.guardarFila('bolsas_registro',dia,null,{ fecha:dia, concepto, cantidad, turno:'', transportista:'', observaciones:'' });
+          await cargarVista();
+          mensajeGuardado('Guardado ' + horaActual());
+        });
+      }
+    });
+
+    $('dialogo-contenido').addEventListener('submit',evento => {
+      evento.preventDefault();
+      if (!admin || evento.target.dataset.formulario !== 'formato') return;
+      const { lista,id,padre,formato } = dialogoActivo;
+      const valores = valoresEditor(evento.target,lista);
+      if (lista === 'formato' && !id) Object.assign(valores,{ tareas:[], transportistas:[] });
+      cerrarDialogo();
+      ejecutar(async () => {
+        await Datos.guardarFila(formato,null,id,valores,padre);
+        await cargarVista();
+        mensajeGuardado('Guardado ' + horaActual());
+      });
+    });
+
+    $('cats').onclick = evento => {
+      const tab = evento.target.closest('[data-pestana]')?.dataset.pestana;
+      if (tab && (tab !== 'formato' || admin)) {
+        if (location.hash === '#' + tab) actualizarDia();
+        else location.hash = tab;
+      }
+    };
+    addEventListener('hashchange',() => {
+      if (location.hash === '#formato' && !admin) history.replaceState(null,'','#jornada');
+      viajar(pestanaDeUrl());
+    });
+
+    function actualizarDia() {
+      if (!$('contenido').hidden && calendario.format(new Date()) !== diaCalendario) viajar(pestanaDeUrl());
+    }
+
+    document.addEventListener('visibilitychange',() => {
+      if (document.visibilityState === 'hidden') procesarPendientes();
+      else actualizarDia();
+    });
+    addEventListener('focus',actualizarDia);
+    addEventListener('pagehide',procesarPendientes);
+
+    let iniciando = false;
+    async function iniciar() {
+      if (iniciando) return;
+      iniciando = true;
+      COM2.carga.mostrar();
+      let error = 'No se pudo leer la sesión de COM 2.';
+      try {
+        const perfil = await COM2.perfil();
+        if (!perfil || perfil.debe_cambiar_clave ||
+          !['admin','sup_gral','auxiliar','supervisor','operador'].includes(perfil.rol)) {
+          COM2.carga.error('Necesitás una sesión habilitada en COM 2.',iniciar);
+          return;
+        }
+        COM2.usuarioEnBarra(perfil);
+        admin = perfil.rol === 'admin';
+        usuario = perfil.nombre || '';
+        puedeCerrar = ['admin','sup_gral','auxiliar','supervisor'].includes(perfil.rol);
+        error = 'No se pudo cargar la lista de transportistas.';
+        transportistas = await Datos.leerTransportistas();
+        error = 'No se pudieron leer los datos locales.';
+        const { sinSemilla } = await Datos.iniciar();
+        $('sin-semilla').hidden = !sinSemilla;
+        dibujarPestanas();
+        const inicial = pestanaDeUrl();
+        if (location.hash !== '#' + inicial) history.replaceState(null,'','#' + inicial);
+        await cargarVista(inicial);
+        $('contenido').hidden = false;
+        COM2.carga.listo();
+      } catch {
+        COM2.carga.error(error,iniciar);
+      } finally {
+        iniciando = false;
+      }
+    }
+
+    // Desplegable propio para los <select class="sel"> de la página (con mouse; en el celular queda el del teléfono).
+    // El <select> sigue siendo el dato: al elegir se le pone el valor y se dispara 'change' como siempre.
+    const Desplegable = (() => {
+      const caja = document.createElement('div');
+      caja.className = 'desplegable';
+      caja.hidden = true;
+      document.body.append(caja);
+      let actual = null;
+      const conMouse = matchMedia('(pointer:fine)');
+
+      function cerrar(devolverFoco = true) {
+        if (!actual) return;
+        const select = actual;
+        actual = null;
+        caja.hidden = true;
+        caja.replaceChildren();
+        if (devolverFoco && select.isConnected) select.focus({ preventScroll:true });
+      }
+
+      function opciones(filtro = '') {
+        const buscado = buscar(filtro);
+        const lista = [...actual.options].filter(op => !buscado || buscar(op.text).includes(buscado));
+        caja.querySelector('.desplegable-lista').innerHTML = lista.map(op =>
+          `<button type="button" role="option" class="op ${op.className} ${op.value ? '' : 'vacia'}" data-valor="${esc(op.value)}"
+            aria-selected="${op.selected}">${esc(op.value ? op.text : op.text + ' (vacío)')}</button>`).join('') ||
+          '<p class="small empty">Sin resultados</p>';
+      }
+
+      function ubicar() {
+        const lugar = actual.getBoundingClientRect();
+        caja.style.minWidth = Math.max(lugar.width,230) + 'px';
+        caja.style.maxWidth = (innerWidth - 16) + 'px';
+        const ancho = caja.offsetWidth;
+        caja.style.left = Math.max(8,Math.min(lugar.left,innerWidth - ancho - 8)) + 'px';
+        const abajo = innerHeight - lugar.bottom - 12;
+        const arriba = lugar.top - 12;
+        const alto = Math.min(380,Math.max(abajo,arriba));
+        caja.style.maxHeight = alto + 'px';
+        const real = Math.min(caja.scrollHeight,alto);
+        caja.style.top = (abajo >= real || abajo >= arriba ? lugar.bottom + 4 : lugar.top - real - 4) + 'px';
+      }
+
+      function abrir(select) {
+        actual = select;
+        const conBuscador = select.options.length > 12;
+        caja.innerHTML = (conBuscador ? '<input class="in" type="search" placeholder="Buscar" aria-label="Buscar">' : '<span hidden></span>') +
+          `<div class="desplegable-lista" role="listbox" aria-label="${esc(select.getAttribute('aria-label') || '')}"></div>`;
+        opciones();
+        caja.hidden = false;
+        ubicar();
+        const elegida = caja.querySelector('[aria-selected="true"]');
+        elegida?.scrollIntoView({ block:'nearest' });
+        (conBuscador ? caja.querySelector('input') : elegida || caja.querySelector('.op'))?.focus({ preventScroll:true });
+      }
+
+      function elegir(valor) {
+        const select = actual;
+        cerrar();
+        if (select.value === valor) return;
+        select.value = valor;
+        select.dispatchEvent(new Event('change',{ bubbles:true }));
+      }
+
+      document.addEventListener('mousedown',evento => {
+        const select = evento.target.closest('#panel select.sel') || evento.target.closest('#panel .est')?.querySelector('select.sel');
+        if (select && conMouse.matches && !select.disabled) {
+          evento.preventDefault();
+          if (actual === select) cerrar();
+          else { cerrar(false); abrir(select); }
+          return;
+        }
+        if (actual && !caja.contains(evento.target)) cerrar(false);
+      },true);
+      // Con el teclado, Enter o Espacio sobre el desplegable también lo abren
+      document.addEventListener('keydown',evento => {
+        if (!actual && ['Enter',' '].includes(evento.key) && evento.target.matches?.('#panel select.sel') && conMouse.matches) {
+          evento.preventDefault();
+          abrir(evento.target);
+        }
+      });
+      caja.addEventListener('click',evento => {
+        const op = evento.target.closest('[data-valor]');
+        if (op) elegir(op.dataset.valor);
+      });
+      caja.addEventListener('input',evento => { if (evento.target.matches('input')) opciones(evento.target.value); });
+      caja.addEventListener('keydown',evento => {
+        const botones = [...caja.querySelectorAll('.op')];
+        const i = botones.indexOf(document.activeElement);
+        if (evento.key === 'Escape') { evento.preventDefault(); cerrar(); }
+        else if (evento.key === 'ArrowDown') { evento.preventDefault(); botones[Math.min(i + 1,botones.length - 1)]?.focus(); }
+        else if (evento.key === 'ArrowUp') { evento.preventDefault(); (i > 0 ? botones[i - 1] : caja.querySelector('input') || botones[0])?.focus(); }
+        else if (evento.key === 'Enter' && evento.target.matches('input')) { evento.preventDefault(); if (botones[0]) elegir(botones[0].dataset.valor); }
+        else if (evento.key === 'Tab') cerrar();
+      });
+      addEventListener('scroll',evento => { if (actual && !caja.contains(evento.target)) cerrar(false); },true);
+      addEventListener('resize',() => cerrar(false));
+      return { cerrar };
+    })();
+
+    iniciar();
+  </script>
+</body>
+</html>
