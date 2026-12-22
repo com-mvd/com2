@@ -26,7 +26,7 @@ body { margin:0; background:var(--bg); color:var(--text); font:15px 'DM Sans',sy
 .wrap { max-width:var(--com2-ancho); margin:auto; padding:14px var(--com2-margen) 36px; display:grid; gap:14px }
 .card { min-width:0; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px }
 fieldset { min-width:0; padding:0; margin:0; border:0 }
-.campos { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) repeat(2,minmax(0,1fr)); gap:12px }
+.campos { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,1.6fr) repeat(2,minmax(0,1fr)); gap:12px }
 label { display:grid; gap:6px; min-width:0; color:var(--muted); font-size:14px; font-weight:700 }
 input,select,button { font:inherit }
 input,select {
@@ -37,7 +37,11 @@ input[type="datetime-local"] { display:block; max-width:100% }
 input[type="datetime-local"]::-webkit-date-and-time-value { text-align:left }
 :focus-visible { outline:2px solid var(--focus); outline-offset:2px }
 .acciones { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:14px }
-#guardar { margin-left:auto }
+#pendientes {
+  margin-left:auto; min-height:42px; display:inline-flex; align-items:center; padding:8px 14px;
+  border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--muted); font-size:14px; font-weight:700; white-space:nowrap;
+}
+#pendientes b { color:var(--text); font-size:16px; margin-right:5px }
 .boton {
   min-height:42px; padding:8px 16px; border:1px solid transparent; border-radius:10px;
   background:linear-gradient(135deg,#162a4d,#193563 55%,#1b3f74); color:#fff; font-weight:700; cursor:pointer;
@@ -55,6 +59,9 @@ th { background:var(--bg); color:var(--muted); font-size:13px; white-space:nowra
 td:first-child { overflow-wrap:anywhere }
 td:not(:first-child) { white-space:nowrap }
 #mas { margin-top:12px }
+.col-check { text-align:center }
+.col-check input { width:20px; height:20px; min-height:0; margin:0; accent-color:var(--focus); cursor:pointer; vertical-align:middle }
+.col-check input:disabled { cursor:default }
 #estado-lista:not(:empty) { margin:12px 0 0 }
 @media (max-width:700px) {
   .campos { grid-template-columns:repeat(2,minmax(0,1fr)) }
@@ -72,7 +79,7 @@ td:not(:first-child) { white-space:nowrap }
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Volver</span>
   </a>
   <div class="barra-in">
-    <div class="titulo"><h1>Carga Zona Limpia Municipal</h1></div>
+    <div class="titulo"><h1>Carga Manual y Cierre de Planos</h1></div>
   </div>
 </header>
 
@@ -82,9 +89,17 @@ td:not(:first-child) { white-space:nowrap }
 </div>
 
 <main class="wrap" id="contenido" hidden>
-  <form class="card" id="formulario" aria-label="Carga Zona Limpia Municipal">
+  <form class="card" id="formulario" aria-label="Carga Manual y Cierre de Planos">
     <fieldset id="campos-carga" disabled>
       <div class="campos">
+        <label class="campo-ancho">Recurso
+          <select name="programa" required>
+            <option value="" disabled selected>Elegí un recurso</option>
+            <option>Fideicomiso</option>
+            <option>Región Este</option>
+            <option>Barrio Limpio</option>
+          </select>
+        </label>
         <label class="campo-ancho">Circuito
           <select name="circuito" required>
             <option value="" disabled selected>Cargando circuitos…</option>
@@ -98,6 +113,7 @@ td:not(:first-child) { white-space:nowrap }
       </div>
       <div class="acciones">
         <p class="estado" id="estado-formulario" role="status"></p>
+        <span id="pendientes" role="status" title="Cargas con el plano sin cerrar" hidden><b id="pendientes-n">0</b>para cerrar</span>
         <button class="boton" type="submit" id="guardar">Guardar</button>
       </div>
     </fieldset>
@@ -107,8 +123,9 @@ td:not(:first-child) { white-space:nowrap }
     <div class="tabla" id="tabla-cargas" role="region" aria-label="Cargas ingresadas" tabindex="0" hidden>
       <table>
         <thead><tr>
-          <th scope="col">Circuito</th><th scope="col">Fecha y hora de fin</th>
+          <th scope="col">Recurso</th><th scope="col">Circuito</th><th scope="col">Fecha y hora de fin</th>
           <th scope="col">Desde cont.</th><th scope="col">Hasta cont.</th><th scope="col">Fecha de carga</th>
+          <th scope="col" class="col-check">Plano cerrado?</th>
           <th scope="col" id="columna-acciones" hidden>Acciones</th>
         </tr></thead>
         <tbody id="filas"></tbody>
@@ -122,7 +139,7 @@ td:not(:first-child) { white-space:nowrap }
 
 <script>
 const tablaSupabase = 'zona_limpia_municipal_cargas';
-const columnas = 'id,circuito,fecha_hora_fin,hora_fin,desde_cont,hasta_cont,creado';
+const columnas = 'id,programa,circuito,fecha_hora_fin,hora_fin,desde_cont,hasta_cont,creado,plano_cerrado';
 const porPagina = 50;
 const ordenarCircuitos = new Intl.Collator('es-UY', { numeric:true }).compare;
 // Inventario público del 20/11/2026. Respaldo si Storage no responde.
@@ -150,6 +167,8 @@ const filas = document.getElementById('filas');
 const estadoLista = document.getElementById('estado-lista');
 const estadoBorrado = document.getElementById('estado-borrado');
 const mas = document.getElementById('mas');
+const pendientes = document.getElementById('pendientes');
+const pendientesN = document.getElementById('pendientes-n');
 const visibles = new Set();
 let cursor = null;
 let solicitud = null;
@@ -173,13 +192,21 @@ function mostrarFila(carga, alPrincipio = false) {
   visibles.add(carga.id);
   const fila = document.createElement('tr');
   const valores = [
-    carga.circuito, mostrarFechaFin(carga),
+    carga.programa || '—', carga.circuito, mostrarFechaFin(carga),
     carga.desde_cont, carga.hasta_cont, fechaLocal.format(new Date(carga.creado))
   ];
   for (const valor of valores) {
     const celda = fila.insertCell();
     celda.textContent = valor;
   }
+  const celdaCheck = fila.insertCell();
+  celdaCheck.className = 'col-check';
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  check.checked = !!carga.plano_cerrado;
+  check.setAttribute('aria-label', `Plano cerrado del circuito ${carga.circuito}`);
+  check.addEventListener('change', () => marcarPlano(carga, check));
+  celdaCheck.append(check);
   if (esAdmin) {
     const borrar = document.createElement('button');
     borrar.type = 'button';
@@ -193,6 +220,33 @@ function mostrarFila(carga, alPrincipio = false) {
   tabla.hidden = false;
 }
 
+async function contarPendientes() {
+  const { count, error } = await COM2.sb.from(tablaSupabase)
+    .select('id', { count: 'exact', head: true }).eq('plano_cerrado', false);
+  if (error) return;
+  pendientesN.textContent = count ?? 0;
+  pendientes.hidden = false;
+}
+
+async function marcarPlano(carga, check) {
+  const valor = check.checked;
+  check.disabled = true;
+  aviso(estadoBorrado, '');
+  try {
+    const { data, error } = await COM2.sb.from(tablaSupabase)
+      .update({ plano_cerrado: valor }).eq('id', carga.id).select('id,plano_cerrado');
+    if (error || !data?.length) throw error ?? new Error('La fila no se actualizó.');
+    carga.plano_cerrado = data[0].plano_cerrado;
+    check.checked = carga.plano_cerrado;
+    contarPendientes();
+  } catch {
+    check.checked = !valor;
+    aviso(estadoBorrado, 'No se pudo guardar "Plano cerrado?". Volvé a intentar.', 'error');
+  } finally {
+    check.disabled = false;
+  }
+}
+
 async function borrarCarga(carga, fila, boton) {
   if (!confirm(`¿Borrar la carga del circuito ${carga.circuito}, contenedores ${carga.desde_cont} a ${carga.hasta_cont}?`)) return;
   boton.disabled = true;
@@ -203,6 +257,7 @@ async function borrarCarga(carga, fila, boton) {
     visibles.delete(carga.id);
     fila.remove();
     tabla.hidden = !visibles.size;
+    contarPendientes();
     aviso(estadoBorrado, 'Carga borrada.', 'ok');
     if (!visibles.size && mas.hidden) aviso(estadoLista, 'Todavía no hay cargas.');
   } catch {
@@ -287,6 +342,7 @@ formulario.addEventListener('submit', async evento => {
   const fechaHoraFin = datos.get('fecha_hora_fin');
   const registro = {
     solicitud: solicitud ??= crypto.randomUUID(),
+    programa: datos.get('programa'),
     circuito: datos.get('circuito'),
     fecha_hora_fin: fechaHoraFin,
     hora_fin: fechaHoraFin.split('T')[1],
@@ -304,12 +360,13 @@ formulario.addEventListener('submit', async evento => {
     }
     if (respuesta.error) throw respuesta.error;
     mostrarFila(respuesta.data, true);
+    contarPendientes();
     if (estadoLista.textContent === 'Todavía no hay cargas.') aviso(estadoLista, '');
     formulario.reset();
     solicitud = null;
     aviso(estadoFormulario, 'Carga guardada.', 'ok');
     campos.disabled = false;
-    formulario.elements.circuito.focus();
+    formulario.elements.programa.focus();
   } catch (error) {
     aviso(estadoFormulario, 'No se pudo guardar la carga. Volvé a intentar.', 'error');
   } finally {
@@ -327,7 +384,7 @@ async function iniciar() {
     document.getElementById('columna-acciones').hidden = !esAdmin;
     document.getElementById('contenido').hidden = false;
     COM2.carga.listo();
-    await Promise.all([cargarCircuitos(), cargarPagina()]);
+    await Promise.all([cargarCircuitos(), cargarPagina(), contarPendientes()]);
   } catch (error) {
     COM2.carga.error('No se pudo abrir la página.', () => location.reload());
   }
