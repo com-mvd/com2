@@ -29,7 +29,7 @@ fieldset { min-width:0; padding:0; margin:0; border:0 }
 .campos { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,1.6fr) repeat(2,minmax(0,1fr)); gap:12px }
 label { display:grid; gap:6px; min-width:0; color:var(--muted); font-size:14px; font-weight:700 }
 input,select,button { font:inherit }
-input,select {
+input,select,.fx-btn {
   width:100%; min-width:0; min-height:44px; border:1px solid var(--border); border-radius:10px;
   padding:8px 10px; background:var(--bg); color:var(--text); font-size:16px;
 }
@@ -63,6 +63,60 @@ td:not(:first-child) { white-space:nowrap }
 .col-check input { width:20px; height:20px; min-height:0; margin:0; accent-color:var(--focus); cursor:pointer; vertical-align:middle }
 .col-check input:disabled { cursor:default }
 #estado-lista:not(:empty) { margin:12px 0 0 }
+#dialogo-pdf {
+  width:min(720px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); margin:auto;
+  background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:16px;
+  padding:18px; box-shadow:0 20px 60px rgba(0,0,0,.3); overflow:auto;
+}
+#dialogo-pdf::backdrop { background:rgba(15,23,42,.45) }
+#dialogo-pdf h2 { font-size:18px; margin:0 0 14px }
+#detalle-pdf { display:grid; gap:12px }
+#detalle-pdf p, #detalle-pdf ul { margin:0 }
+#avisos-pdf { padding-left:20px; color:#956000 }
+:root[data-theme="dark"] #avisos-pdf { color:#f5c36a }
+.fecha-pdf { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+#hora-pdf { height:44px }
+#tabla-pdf { max-height:36vh; overflow:auto; border:1px solid var(--border); border-radius:10px }
+#tabla-pdf th { position:sticky; top:0 }
+#dialogo-pdf .acciones { justify-content:flex-end }
+#estado-pdf:not(:empty) { margin-top:10px }
+/* Controles propios de fecha/hora y desplegables de COM 2. */
+.fx-btn { display:flex; align-items:center; justify-content:space-between; gap:8px; height:44px; text-align:left; cursor:pointer; font-weight:700 }
+.fx-btn span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.fx-btn .fx-ph { color:var(--muted) }
+.fx-btn svg { flex:0 0 auto; width:16px; height:16px; stroke:var(--muted); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.fx-btn.abierto { border-color:var(--focus); box-shadow:0 0 0 3px rgba(27,63,116,.12) }
+.fx-btn:disabled { cursor:default; opacity:.55 }
+.fx-btn[aria-invalid="true"] { border-color:var(--error) }
+.fx-pop { position:fixed; z-index:1500; max-width:calc(100vw - 16px); background:var(--card); border:1px solid var(--border); border-radius:14px; box-shadow:0 14px 40px rgba(0,0,0,.28); padding:10px; font-size:14px; color:var(--text) }
+.fx-menu { max-height:min(290px,calc(100dvh - 16px)); overflow-y:auto; padding:6px }
+.fx-op { display:block; width:100%; text-align:left; border:0; background:none; color:var(--text); border-radius:9px; padding:9px 11px; font-size:14px; font-weight:500; white-space:nowrap; cursor:pointer }
+.fx-op:hover:not(.on) { background:var(--bg) }
+.fx-op.on { background:var(--focus); color:#fff; font-weight:700 }
+.fx-menu.fx-largo { max-height:calc(100dvh - 16px); overflow:hidden; display:flex; flex-direction:column; gap:6px; max-width:min(420px,calc(100vw - 16px)) }
+.fx-largo .fx-lista { min-height:0; max-height:300px; overflow-y:auto }
+.fx-largo .fx-op { white-space:normal; overflow-wrap:anywhere }
+.fx-buscar { flex:none; min-height:36px; height:36px; border-radius:9px; font-size:16px }
+.fx-cal { width:292px; max-height:calc(100dvh - 16px); overflow-y:auto }
+.fx-mes { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px }
+.fx-mes b { font-size:14.5px; text-transform:capitalize }
+.fx-nav { border:0; background:none; width:34px; height:34px; border-radius:9px; font-size:20px; line-height:1; color:var(--muted); cursor:pointer }
+.fx-nav:hover:not(:disabled) { background:var(--bg) }
+.fx-nav:disabled { opacity:.25; cursor:default }
+.fx-dias { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; text-align:center }
+.fx-dias span { font-size:11px; font-weight:700; color:var(--muted); padding:4px 0 }
+.fx-dia { border:0; background:none; color:var(--text); height:36px; border-radius:9px; font-size:13.5px; font-weight:500; font-variant-numeric:tabular-nums; cursor:pointer }
+.fx-dia:hover:not(.on):not(:disabled) { background:var(--bg) }
+.fx-dia.hoy { box-shadow:inset 0 0 0 1px var(--focus); color:var(--focus); font-weight:700 }
+.fx-dia.on { background:var(--focus); color:#fff; font-weight:700; box-shadow:none }
+.fx-dia:disabled { opacity:.28; cursor:default }
+.fx-hora { display:flex; align-items:center; gap:6px; margin-top:10px; padding-top:10px; border-top:1px solid var(--border) }
+.fx-hora span { font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-right:auto }
+.fx-hora input { width:54px; min-height:38px; height:38px; text-align:center; border-radius:9px; font-weight:600; font-variant-numeric:tabular-nums }
+.fx-pie { display:flex; gap:6px; margin-top:10px }
+.fx-pie button { flex:1; border:1px solid var(--border); background:var(--bg); border-radius:9px; padding:8px; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer }
+.fx-pie button.si { background:var(--focus); border-color:var(--focus); color:#fff }
+:root[data-theme="dark"] .fx-op.on, :root[data-theme="dark"] .fx-dia.on, :root[data-theme="dark"] .fx-pie button.si { color:var(--card) }
 @media (max-width:700px) {
   .campos { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .campos .campo-ancho { grid-column:1 / -1 }
@@ -114,6 +168,8 @@ td:not(:first-child) { white-space:nowrap }
       <div class="acciones">
         <p class="estado" id="estado-formulario" role="status"></p>
         <span id="pendientes" role="status" title="Cargas con el plano sin cerrar" hidden><b id="pendientes-n">0</b>para cerrar</span>
+        <button class="boton" type="button" id="abrir-pdf" title="Cargar tramos desde el PDF del recorrido de Fideicomiso">+ PDF Fideicomiso</button>
+        <input type="file" id="archivo-pdf" accept="application/pdf" hidden>
         <button class="boton" type="submit" id="guardar">Guardar</button>
       </div>
     </fieldset>
@@ -137,9 +193,118 @@ td:not(:first-child) { white-space:nowrap }
   </section>
 </main>
 
+<dialog id="dialogo-pdf" aria-labelledby="titulo-pdf">
+  <h2 id="titulo-pdf">Cargar desde PDF</h2>
+  <fieldset id="detalle-pdf" hidden>
+    <p id="datos-pdf"></p>
+    <ul id="resumen-pdf"></ul>
+    <p><b>Recurso</b> Fideicomiso</p>
+    <div class="fecha-pdf">
+      <label>Fecha de fin <input type="date" id="fecha-pdf" max="9999-12-31" required></label>
+      <label>Hora de fin <input type="time" id="hora-pdf" required></label>
+    </div>
+    <ul id="avisos-pdf" hidden></ul>
+    <div class="tabla" id="tabla-pdf" role="region" aria-label="Vista previa de tramos" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Recurso</th><th scope="col">Circuito</th><th scope="col">Fecha y hora de fin</th><th scope="col">Desde cont.</th><th scope="col">Hasta cont.</th></tr></thead>
+        <tbody id="filas-pdf"></tbody>
+      </table>
+    </div>
+  </fieldset>
+  <div class="acciones">
+    <button class="boton sec" type="button" id="cancelar-pdf">Cancelar</button>
+    <button class="boton" type="button" id="subir-pdf" hidden disabled>Subir tramos</button>
+  </div>
+  <p class="estado" id="estado-pdf" role="status"></p>
+</dialog>
+
+<script>
+function leerRecorrido(lineas) {
+  const resultado = { viaje:null, dia:'', matricula:'', circuitosEncabezado:[], circuitos:[], avisos:[] };
+  const circuitos = new Map();
+  const encabezados = new Map();
+  const normalizarCircuito = codigo => codigo.replace(/_/g, '').toUpperCase();
+  let actual = null;
+  for (const linea of lineas) {
+    const texto = linea.replace(/\s+/g, ' ').trim();
+    let m;
+    if ((m = texto.match(/^Viaje\s+(\d+)/i))) {
+      resultado.viaje = Number(m[1]);
+    } else if ((m = texto.match(/^D[ií]a\s+(\d{2})\/(\d{2})\/(\d{4})/i))) {
+      resultado.dia = `${m[3]}-${m[2]}-${m[1]}`;
+    } else if ((m = texto.match(/^Matr[ií]cula\s+(\S+)/i))) {
+      resultado.matricula = m[1].trim().toUpperCase();
+    } else if ((m = texto.match(/^Circuitos\s+(.*)/i))) {
+      for (const par of m[1].matchAll(/([\w]+):\s*(\d+)\s*-\s*(\d+)/g)) {
+        const circuito = normalizarCircuito(par[1]);
+        encabezados.set(circuito, { circuito, desde:Number(par[2]), hasta:Number(par[3]) });
+      }
+    } else if ((m = texto.match(/^Municipio:\s*(\S+)\s+Circuito:\s*(\S+)/i))) {
+      const codigo = normalizarCircuito(m[2]);
+      if (!circuitos.has(codigo)) circuitos.set(codigo, { codigo, municipio:m[1], items:new Map() });
+      actual = circuitos.get(codigo);
+    } else if (actual && (m = texto.match(/^(\d+)\s+/))) {
+      const numero = Number(m[1]);
+      const no = texto.match(/\bNo Intervenido\b(.*)/i);
+      const estado = no ? 'no' : /\bIntervenido\b/i.test(texto) ? 'si' : null;
+      actual.items.set(numero, { estado, obs:no ? no[1].trim() : '' });
+    }
+  }
+  resultado.circuitosEncabezado = [...encabezados.values()];
+  resultado.circuitos = [...circuitos.values()];
+  const avisos = resultado.avisos;
+  if (resultado.viaje === null) avisos.push('No se encontró el número de viaje.');
+  if (!resultado.dia) avisos.push('No se encontró el día.');
+  if (!resultado.matricula) avisos.push('No se encontró la matrícula.');
+  for (const encabezado of encabezados.values()) {
+    if (!circuitos.has(encabezado.circuito)) avisos.push(`Circuito ${encabezado.circuito}: aparece en el encabezado pero no en las páginas.`);
+  }
+  for (const { codigo, items } of circuitos.values()) {
+    const encabezado = encabezados.get(codigo);
+    const numeros = [...items.keys()].sort((a,b) => a-b);
+    const maximo = encabezado?.hasta ?? numeros[numeros.length - 1] ?? 0;
+    if (!encabezado) avisos.push(`Circuito ${codigo}: aparece en las páginas pero no en el encabezado.`);
+    if (!numeros.length) avisos.push(`Circuito ${codigo}: no se encontraron contenedores.`);
+    const faltantes = [];
+    let siguiente = 1;
+    for (const numero of numeros) {
+      if (numero < 1 || numero > maximo) continue;
+      if (numero > siguiente) faltantes.push(numero - siguiente === 1 ? `${siguiente}` : `${siguiente}-${numero - 1}`);
+      siguiente = numero + 1;
+    }
+    if (siguiente <= maximo) faltantes.push(siguiente === maximo ? `${siguiente}` : `${siguiente}-${maximo}`);
+    if (faltantes.length) avisos.push(`Circuito ${codigo}: faltan contenedores ${faltantes.join(', ')}.`);
+    const extras = numeros.filter(n => n < (encabezado?.desde ?? 1) || n > maximo);
+    if (extras.length) avisos.push(`Circuito ${codigo}: contenedores de más (${extras.join(', ')}).`);
+  }
+  return resultado;
+}
+
+function armarTramos(circuito) {
+  const tramos = [];
+  let tramo = null;
+  const numeros = [...circuito.items.keys()].filter(n => n >= 1).sort((a,b) => a-b);
+  for (const numero of numeros) {
+    const { estado, obs } = circuito.items.get(numero);
+    const suma = estado === 'si' || (estado === 'no' && /^ya estaba limpio/i.test(obs.normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
+    if (!suma) {
+      tramo = null;
+      continue;
+    }
+    // Un salto entre números corta el tramo igual que un contenedor sin estado.
+    if (tramo && numero === tramo.hasta + 1) tramo.hasta = numero;
+    else {
+      tramo = { desde:numero, hasta:numero };
+      tramos.push(tramo);
+    }
+  }
+  return tramos;
+}
+</script>
+
 <script>
 const tablaSupabase = 'zona_limpia_municipal_cargas';
-const columnas = 'id,programa,circuito,fecha_hora_fin,hora_fin,desde_cont,hasta_cont,creado,plano_cerrado';
+const columnas = 'id,programa,circuito,fecha_hora_fin,hora_fin,desde_cont,hasta_cont,creado,plano_cerrado,viaje,matricula';
 const porPagina = 50;
 const ordenarCircuitos = new Intl.Collator('es-UY', { numeric:true }).compare;
 // Inventario público del 20/11/2026. Respaldo si Storage no responde.
@@ -173,7 +338,7 @@ const visibles = new Set();
 let cursor = null;
 let solicitud = null;
 let guardando = false;
-let esAdmin = false;
+let puedeBorrar = false;
 
 function aviso(elemento, mensaje, tipo = '') {
   elemento.textContent = mensaje;
@@ -207,7 +372,7 @@ function mostrarFila(carga, alPrincipio = false) {
   check.setAttribute('aria-label', `Plano cerrado del circuito ${carga.circuito}`);
   check.addEventListener('change', () => marcarPlano(carga, check));
   celdaCheck.append(check);
-  if (esAdmin) {
+  if (puedeBorrar) {
     const borrar = document.createElement('button');
     borrar.type = 'button';
     borrar.className = 'boton sec borrar';
@@ -325,6 +490,417 @@ function validarCampos() {
     ? 'Hasta cont. debe ser igual o mayor que Desde cont.' : '');
 }
 
+const dialogoPdf = document.getElementById('dialogo-pdf');
+const archivoPdf = document.getElementById('archivo-pdf');
+const detallePdf = document.getElementById('detalle-pdf');
+const fechaPdf = document.getElementById('fecha-pdf');
+const horaPdf = document.getElementById('hora-pdf');
+const subirPdf = document.getElementById('subir-pdf');
+const cancelarPdf = document.getElementById('cancelar-pdf');
+const estadoPdf = document.getElementById('estado-pdf');
+const filasPdf = document.getElementById('filas-pdf');
+let bibliotecaPdf;
+let recorridoPdf = null;
+let tramosPdf = [];
+let bloqueoPdf = '';
+let ocupadoPdf = false;
+
+// Controles propios de fecha/hora y desplegables de COM 2.
+const FX_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const FX_CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const FX_CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
+const fxAhora = () => new Date().toLocaleString('sv-SE', { timeZone:'America/Montevideo' }).slice(0, 16).replace(' ', 'T');
+const sinTildes = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+let fxAbierto = null;
+
+function fxCerrar(devolverFoco = false) {
+  if (!fxAbierto) return;
+  const { pop, btn } = fxAbierto;
+  fxAbierto = null;
+  pop.remove(); btn.classList.remove('abierto'); btn.setAttribute('aria-expanded', 'false');
+  if (devolverFoco) btn.focus();
+}
+
+function fxAbrir(btn, pop) {
+  fxCerrar();
+  (btn.closest('dialog[open]') || document.body).appendChild(pop);
+  btn.classList.add('abierto'); btn.setAttribute('aria-expanded', 'true'); fxAbierto = { pop, btn };
+  fxUbicar(btn, pop);
+}
+
+function fxUbicar(btn, pop) {
+  const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  let top = r.bottom + 6;
+  if (top + h > innerHeight - 8) top = r.top - 6 - h >= 8 ? r.top - 6 - h : Math.max(8, innerHeight - h - 8);
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  pop.style.top = top + 'px';
+}
+
+document.addEventListener('pointerdown', e => { if (fxAbierto && !fxAbierto.pop.contains(e.target) && !fxAbierto.btn.contains(e.target)) fxCerrar(); }, true);
+window.addEventListener('keydown', e => { if (fxAbierto && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); fxCerrar(true); } }, true);
+window.addEventListener('resize', () => fxCerrar());
+document.addEventListener('scroll', e => { if (fxAbierto && !fxAbierto.pop.contains(e.target)) fxCerrar(); }, true);
+
+function fxAvisar(el) {
+  el.dispatchEvent(new Event('input', { bubbles:true }));
+  el.dispatchEvent(new Event('change', { bubbles:true }));
+}
+
+const fxPintar = new WeakMap();
+function fxActualizar(...controles) { controles.forEach(el => fxPintar.get(el)?.()); }
+
+function fxBoton(el, contenido, icono) {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'fx-btn';
+  btn.setAttribute('aria-expanded', 'false');
+  el.hidden = true; el.after(btn);
+  const etiqueta = el.closest('label');
+  if (etiqueta) etiqueta.before(el);
+  const pintar = () => {
+    const { texto, placeholder:ph } = contenido();
+    btn.innerHTML = `<span${ph ? ' class="fx-ph"' : ''}></span>${icono}`;
+    btn.firstElementChild.textContent = texto;
+    btn.disabled = el.disabled;
+    if (el.validity.valid) btn.removeAttribute('aria-invalid');
+  };
+  fxPintar.set(el, pintar);
+  el.addEventListener('input', pintar);
+  el.addEventListener('change', pintar);
+  el.addEventListener('invalid', e => {
+    e.preventDefault();
+    btn.setAttribute('aria-invalid', 'true');
+    if (el.form?.querySelector('input:invalid, select:invalid') === el) {
+      // La validación nativa también puede enfocar un campo visible posterior.
+      btn.focus();
+      setTimeout(() => btn.focus(), 0);
+    }
+  });
+  pintar();
+  return btn;
+}
+
+function fxSelect(sel) {
+  const btn = fxBoton(sel, () => {
+    const o = sel.options[sel.selectedIndex];
+    return { texto:o?.text || '', placeholder:!o || !sel.value || o.disabled || o.hidden };
+  }, FX_CHEV);
+  new MutationObserver(() => fxActualizar(sel)).observe(sel, { childList:true, subtree:true, characterData:true });
+  btn.onclick = () => {
+    if (fxAbierto?.btn === btn) return fxCerrar();
+    const pop = document.createElement('div');
+    const largo = sel.options.length > 15;
+    pop.className = 'fx-pop fx-menu' + (largo ? ' fx-largo' : '');
+    pop.style.minWidth = Math.min(btn.offsetWidth, innerWidth - 16) + 'px';
+    if (largo) pop.innerHTML = '<input class="fx-buscar" placeholder="Buscar…" aria-label="Buscar"><div class="fx-lista"></div>';
+    const lista = largo ? pop.querySelector('.fx-lista') : pop;
+    [...sel.options].forEach((o, i) => {
+      if (o.hidden || o.disabled) return;
+      const op = document.createElement('button');
+      op.type = 'button'; op.className = 'fx-op' + (i === sel.selectedIndex ? ' on' : '');
+      op.dataset.i = i; op.dataset.t = sinTildes(o.text); op.textContent = o.text;
+      lista.append(op);
+    });
+    pop.onclick = e => {
+      const b = e.target.closest('.fx-op'); if (!b) return;
+      sel.selectedIndex = +b.dataset.i; fxCerrar(true); fxAvisar(sel);
+    };
+    fxAbrir(btn, pop);
+    if (largo) {
+      const bus = pop.querySelector('.fx-buscar');
+      bus.oninput = () => {
+        const t = sinTildes(bus.value.trim());
+        pop.querySelectorAll('.fx-op').forEach(b => { b.hidden = !b.dataset.t.includes(t); });
+        fxUbicar(btn, pop);
+      };
+      bus.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); pop.querySelector('.fx-op:not([hidden])')?.click(); } };
+      if (matchMedia('(pointer:fine)').matches) bus.focus();
+      pop.querySelector('.fx-op.on')?.scrollIntoView({ block:'center' });
+    } else (pop.querySelector('.on') || pop.querySelector('.fx-op'))?.focus();
+  };
+  return btn;
+}
+
+function fxFecha(inp) {
+  const conHora = inp.type === 'datetime-local';
+  const limitar = () => { inp.max = fxAhora().slice(0, 10) + (conHora ? 'T23:59' : ''); };
+  limitar();
+  const btn = fxBoton(inp, () => {
+    const v = inp.value;
+    return { texto:v ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}${conHora ? ' ' + v.slice(11, 16) : ''}`
+      : (conHora ? 'dd/mm/aaaa --:--' : 'dd/mm/aaaa'), placeholder:!v };
+  }, FX_CAL);
+  btn.onclick = () => {
+    if (fxAbierto?.btn === btn) return fxCerrar();
+    limitar();
+    const ya = fxAhora(), hoy = ya.slice(0, 10);
+    let sel = inp.value.slice(0, 10), hh = (inp.value || ya).slice(11, 13), mm = (inp.value || ya).slice(14, 16);
+    if (sel > hoy) sel = '';
+    let a = +(sel || hoy).slice(0, 4), m = +(sel || hoy).slice(5, 7) - 1;
+    const dos = n => String(n).padStart(2, '0');
+    const iso = d => `${String(a).padStart(4, '0')}-${dos(m + 1)}-${dos(d)}`;
+    const guardarFecha = () => { if (sel) { inp.value = conHora ? `${sel}T${hh}:${mm}` : sel; fxAvisar(inp); } };
+    const pop = document.createElement('div');
+    pop.className = 'fx-pop fx-cal';
+    const leerHora = () => {
+      for (const [id, max] of [['fxH', 23], ['fxM', 59]]) {
+        const x = pop.querySelector('#' + id); if (!x) continue;
+        const v = dos(Math.min(max, Math.max(0, parseInt(x.value, 10) || 0)));
+        x.value = v; if (id === 'fxH') hh = v; else mm = v;
+      }
+    };
+    const dibujarCal = () => {
+      const mes = new Date(0);
+      mes.setUTCFullYear(a, m, 1);
+      const primero = (mes.getUTCDay() + 6) % 7;
+      mes.setUTCMonth(m + 1, 0);
+      const dias = mes.getUTCDate();
+      let celdas = '<i></i>'.repeat(primero);
+      for (let d = 1; d <= dias; d++) {
+        const f = iso(d);
+        celdas += `<button type="button" class="fx-dia${f === sel ? ' on' : ''}${f === hoy ? ' hoy' : ''}" data-f="${f}"${f > hoy ? ' disabled' : ''}>${d}</button>`;
+      }
+      pop.innerHTML = `<div class="fx-mes"><button type="button" class="fx-nav" data-n="-1" aria-label="Mes anterior"${a === 1 && m === 0 ? ' disabled' : ''}>‹</button><b>${FX_MESES[m]} ${a}</b>`
+        + `<button type="button" class="fx-nav" data-n="1" aria-label="Mes siguiente"${iso(1).slice(0, 7) >= hoy.slice(0, 7) ? ' disabled' : ''}>›</button></div>`
+        + `<div class="fx-dias">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}${celdas}</div>`
+        + (conHora ? `<div class="fx-hora"><span>Hora</span><input id="fxH" inputmode="numeric" maxlength="2" value="${hh}" aria-label="Hora"><b>:</b><input id="fxM" inputmode="numeric" maxlength="2" value="${mm}" aria-label="Minutos"></div><div class="fx-pie"><button type="button" class="si" data-p="listo">Listo</button></div>` : '');
+      pop.querySelectorAll('.fx-hora input').forEach(x => {
+        x.onfocus = () => x.select();
+        x.onchange = () => { leerHora(); guardarFecha(); };
+        x.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); pop.querySelector('[data-p="listo"]').click(); } };
+      });
+    };
+    pop.onclick = e => {
+      const n = e.target.closest('[data-n]:not(:disabled)'), d = e.target.closest('[data-f]:not(:disabled)'), p = e.target.closest('[data-p]');
+      if (n) {
+        leerHora(); m += +n.dataset.n; if (m < 0) { m = 11; a--; } if (m > 11) { m = 0; a++; }
+        dibujarCal(); fxUbicar(btn, pop);
+        (pop.querySelector(`[data-n="${n.dataset.n}"]:not(:disabled)`) || pop.querySelector('.fx-dia:not(:disabled)'))?.focus();
+      } else if (d) {
+        leerHora(); sel = d.dataset.f; guardarFecha();
+        if (conHora) { dibujarCal(); fxUbicar(btn, pop); pop.querySelector('.fx-dia.on')?.focus(); }
+        else fxCerrar(true);
+      } else if (p) {
+        leerHora(); if (!sel) sel = hoy; guardarFecha(); fxCerrar(true);
+      }
+    };
+    dibujarCal(); fxAbrir(btn, pop);
+    (pop.querySelector('.on:not(:disabled)') || pop.querySelector('.hoy:not(:disabled)') || pop.querySelector('.fx-dia:not(:disabled)'))?.focus();
+  };
+  return btn;
+}
+
+const { programa, circuito, fecha_hora_fin } = formulario.elements;
+const btnPrograma = fxSelect(programa);
+const btnCircuito = fxSelect(circuito);
+const btnFechaFin = fxFecha(fecha_hora_fin);
+fxFecha(fechaPdf);
+formulario.addEventListener('invalid', () => aviso(estadoFormulario, 'Completá los campos marcados.', 'error'), true);
+formulario.addEventListener('reset', () => {
+  fxCerrar();
+  setTimeout(() => {
+    fxActualizar(programa, circuito, fecha_hora_fin);
+    [btnPrograma, btnCircuito, btnFechaFin].forEach(btn => btn.removeAttribute('aria-invalid'));
+  }, 0);
+});
+dialogoPdf.addEventListener('close', () => fxCerrar());
+
+function cargarPdfJs() {
+  if (!bibliotecaPdf) {
+    bibliotecaPdf = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      script.onload = () => {
+        if (!window.pdfjsLib) {
+          reject(new Error('No se pudo cargar el lector PDF.'));
+          return;
+        }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      };
+      script.onerror = () => { script.remove(); reject(new Error('No se pudo cargar el lector PDF.')); };
+      document.head.append(script);
+    }).catch(error => { bibliotecaPdf = null; throw error; });
+  }
+  return bibliotecaPdf;
+}
+
+async function pdfToLines(buf) {
+  const lector = await cargarPdfJs();
+  const tarea = lector.getDocument({ data:buf });
+  try {
+    const pdf = await tarea.promise;
+    const lineas = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const contenido = await (await pdf.getPage(p)).getTextContent();
+      const porY = [];
+      for (const item of contenido.items) {
+        if (!item.str || !item.str.trim()) continue;
+        const y = item.transform[5], x = item.transform[4];
+        let fila = porY.find(r => Math.abs(r.y - y) < 3);
+        if (!fila) { fila = { y, items:[] }; porY.push(fila); }
+        fila.items.push({ x, texto:item.str });
+      }
+      porY.sort((a,b) => b.y-a.y);
+      for (const fila of porY) {
+        fila.items.sort((a,b) => a.x-b.x);
+        lineas.push(fila.items.map(item => item.texto).join(' '));
+      }
+    }
+    return lineas;
+  } finally {
+    await tarea.destroy();
+  }
+}
+
+async function viajeYaCargado(viaje) {
+  const { data, error } = await COM2.sb.from(tablaSupabase).select('id').eq('viaje', viaje).limit(1);
+  if (error) throw error;
+  return data.length > 0;
+}
+
+function textoSubirPdf() {
+  return `Subir ${tramosPdf.length} ${tramosPdf.length === 1 ? 'tramo' : 'tramos'}`;
+}
+
+function fechaHoraPdf() {
+  return fechaPdf.value && horaPdf.value && fechaPdf.validity.valid && horaPdf.validity.valid
+    ? `${fechaPdf.value}T${horaPdf.value}` : '';
+}
+
+function actualizarVistaPdf() {
+  const fechaHora = fechaHoraPdf();
+  for (const fila of filasPdf.rows) {
+    fila.cells[2].textContent = fechaHora ? mostrarFechaFin({ fecha_hora_fin:fechaHora }) : '—';
+  }
+  const motivo = bloqueoPdf || (!horaPdf.value ? 'Falta la hora de fin.' : !fechaHora ? 'Ingresá una fecha y hora de fin válidas.' : '');
+  subirPdf.disabled = ocupadoPdf || !!motivo;
+  aviso(estadoPdf, motivo, motivo ? 'error' : '');
+}
+
+function llenarListaPdf(elemento, textos) {
+  elemento.replaceChildren();
+  for (const texto of textos) {
+    const li = document.createElement('li');
+    li.textContent = texto;
+    elemento.append(li);
+  }
+  elemento.hidden = !textos.length;
+}
+
+document.getElementById('abrir-pdf').addEventListener('click', () => archivoPdf.click());
+cancelarPdf.addEventListener('click', () => dialogoPdf.close());
+dialogoPdf.addEventListener('cancel', evento => { if (ocupadoPdf) evento.preventDefault(); });
+fechaPdf.addEventListener('input', actualizarVistaPdf);
+horaPdf.addEventListener('input', actualizarVistaPdf);
+
+archivoPdf.addEventListener('change', async () => {
+  const archivo = archivoPdf.files[0];
+  archivoPdf.value = '';
+  if (!archivo || ocupadoPdf) return;
+  ocupadoPdf = true;
+  cancelarPdf.disabled = true;
+  detallePdf.hidden = true;
+  subirPdf.hidden = true;
+  subirPdf.disabled = true;
+  recorridoPdf = null;
+  tramosPdf = [];
+  bloqueoPdf = '';
+  aviso(estadoPdf, 'Leyendo PDF…');
+  dialogoPdf.showModal();
+  try {
+    recorridoPdf = leerRecorrido(await pdfToLines(await archivo.arrayBuffer()));
+    const { viaje, dia, matricula, circuitos, circuitosEncabezado, avisos } = recorridoPdf;
+    if (viaje === null || !circuitos.length) {
+      aviso(estadoPdf, viaje === null ? 'No se encontró el número de viaje en el PDF.' : 'No se encontraron circuitos del recorrido en el PDF.', 'error');
+      return;
+    }
+    document.getElementById('datos-pdf').textContent = `Viaje ${viaje} · Día ${dia ? dia.split('-').reverse().join('/') : '—'} · Matrícula ${matricula || '—'}`;
+    const resumen = [];
+    for (const circuito of circuitos) {
+      const tramos = armarTramos(circuito);
+      const intervenidos = tramos.reduce((total, tramo) => total + tramo.hasta - tramo.desde + 1, 0);
+      const esperado = circuitosEncabezado.find(c => c.circuito === circuito.codigo);
+      const total = esperado ? esperado.hasta - esperado.desde + 1 : circuito.items.size;
+      resumen.push(`${circuito.codigo}: ${tramos.length} tramos · ${intervenidos} de ${total} contenedores intervenidos o ya limpios`);
+      for (const tramo of tramos) tramosPdf.push({ circuito:circuito.codigo, ...tramo });
+    }
+    llenarListaPdf(document.getElementById('resumen-pdf'), resumen);
+    llenarListaPdf(document.getElementById('avisos-pdf'), avisos);
+    fechaPdf.value = dia;
+    fechaPdf.max = fxAhora().slice(0, 10);
+    fxActualizar(fechaPdf);
+    horaPdf.value = '';
+    filasPdf.replaceChildren();
+    for (const tramo of tramosPdf) {
+      const fila = filasPdf.insertRow();
+      for (const valor of ['Fideicomiso', tramo.circuito, '—', tramo.desde, tramo.hasta]) fila.insertCell().textContent = valor;
+    }
+    const permitidos = new Set([...formulario.elements.circuito.options].map(o => o.value));
+    const desconocidos = [...new Set([...circuitos.map(c => c.codigo), ...circuitosEncabezado.map(c => c.circuito)])].filter(c => !permitidos.has(c));
+    if (!tramosPdf.length) bloqueoPdf = 'No se encontraron tramos para subir.';
+    if (desconocidos.length) bloqueoPdf = `Circuitos fuera del inventario: ${desconocidos.join(', ')}.`;
+    subirPdf.textContent = textoSubirPdf();
+    detallePdf.hidden = false;
+    subirPdf.hidden = false;
+    try {
+      if (await viajeYaCargado(viaje)) bloqueoPdf = `El viaje ${viaje} ya fue cargado.`;
+    } catch {
+      bloqueoPdf = 'No se pudo verificar si el viaje ya fue cargado. Cancelá y volvé a intentar.';
+    }
+  } catch {
+    detallePdf.hidden = true;
+    subirPdf.hidden = true;
+    aviso(estadoPdf, 'No se pudo leer el PDF del recorrido.', 'error');
+  } finally {
+    ocupadoPdf = false;
+    cancelarPdf.disabled = false;
+    if (!subirPdf.hidden) actualizarVistaPdf();
+  }
+});
+
+subirPdf.addEventListener('click', async () => {
+  if (ocupadoPdf || bloqueoPdf || !recorridoPdf || !tramosPdf.length || !fechaHoraPdf()) return;
+  const { viaje, matricula } = recorridoPdf;
+  const fechaHoraFin = fechaHoraPdf();
+  ocupadoPdf = true;
+  detallePdf.disabled = true;
+  cancelarPdf.disabled = true;
+  subirPdf.disabled = true;
+  subirPdf.textContent = 'Subiendo…';
+  aviso(estadoPdf, '');
+  try {
+    if (await viajeYaCargado(viaje)) {
+      bloqueoPdf = `El viaje ${viaje} ya fue cargado.`;
+      aviso(estadoPdf, bloqueoPdf, 'error');
+      return;
+    }
+    const registros = tramosPdf.map(tramo => ({
+      solicitud:crypto.randomUUID(), programa:'Fideicomiso', circuito:tramo.circuito,
+      fecha_hora_fin:fechaHoraFin, hora_fin:fechaHoraFin.split('T')[1],
+      desde_cont:tramo.desde, hasta_cont:tramo.hasta, viaje, matricula:matricula || null
+    }));
+    const { data, error } = await COM2.sb.from(tablaSupabase).insert(registros).select(columnas);
+    if (error) throw error;
+    // El orden de la vista previa se conserva al anteponer las filas en sentido inverso.
+    const porTramo = new Map(data.map(fila => [`${fila.circuito}:${fila.desde_cont}-${fila.hasta_cont}`, fila]));
+    for (const tramo of [...tramosPdf].reverse()) {
+      mostrarFila(porTramo.get(`${tramo.circuito}:${tramo.desde}-${tramo.hasta}`), true);
+    }
+    dialogoPdf.close();
+    contarPendientes();
+    if (estadoLista.textContent === 'Todavía no hay cargas.') aviso(estadoLista, '');
+    aviso(estadoFormulario, tramosPdf.length === 1 ? `Se cargó 1 tramo del viaje ${viaje}.` : `Se cargaron ${tramosPdf.length} tramos del viaje ${viaje}.`, 'ok');
+  } catch {
+    aviso(estadoPdf, 'No se pudieron cargar los tramos. Volvé a intentar.', 'error');
+  } finally {
+    ocupadoPdf = false;
+    detallePdf.disabled = false;
+    cancelarPdf.disabled = false;
+    subirPdf.disabled = !!bloqueoPdf;
+    subirPdf.textContent = textoSubirPdf();
+  }
+});
+
 formulario.addEventListener('input', () => {
   solicitud = null;
   validarCampos();
@@ -366,7 +942,7 @@ formulario.addEventListener('submit', async evento => {
     solicitud = null;
     aviso(estadoFormulario, 'Carga guardada.', 'ok');
     campos.disabled = false;
-    formulario.elements.programa.focus();
+    btnPrograma.focus();
   } catch (error) {
     aviso(estadoFormulario, 'No se pudo guardar la carga. Volvé a intentar.', 'error');
   } finally {
@@ -380,8 +956,8 @@ async function iniciar() {
   try {
     const perfil = await COM2.acceso();
     if (!perfil) return;
-    esAdmin = perfil.rol === 'admin';
-    document.getElementById('columna-acciones').hidden = !esAdmin;
+    puedeBorrar = ['sup_gral', 'admin'].includes(perfil.rol); // sql/60
+    document.getElementById('columna-acciones').hidden = !puedeBorrar;
     document.getElementById('contenido').hidden = false;
     COM2.carga.listo();
     await Promise.all([cargarCircuitos(), cargarPagina(), contarPendientes()]);
