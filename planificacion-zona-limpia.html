@@ -259,7 +259,7 @@
           <thead><tr><th>N.º</th><th>Circuito</th><th>Empresa</th><th>Contenedor</th><th>Estado</th><th>Tarea regular</th><th>Acciones</th></tr></thead>
           <tbody id="filas"></tbody>
         </table>
-        <div class="vacio" id="vacio" hidden>Todavía no hay filas. Tocá “Agregar fila”.</div>
+        <div class="vacio" id="vacio" hidden>Todavía no hay filas. Tocá “+ Agregar fila”.</div>
       </div>
     </section>
     <button type="button" class="enlace" data-ir="historial">Historial</button>
@@ -494,27 +494,153 @@ const ESTADOS = ['En proceso','Completo','Incompleto','No asistio','Enviado','Pl
 const TAREAS = ['ZONA LIMPIA','RECOLECCIÓN EN BARRIOS','ATENCIÓN DE RECLAMOS','BOLSONES','PARQUES Y PLAZAS',
   'BASURALES','AGENDA DE VOLUMINOSOS','COMPOSTERAS','TAREAS VARIAS','PLAYAS','INTRA'];
 
-const CLAVE = 'planificacion-zl-v2';
 const $ = id => document.getElementById(id);
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone:'America/Montevideo' }).format(new Date());
-const ahora = () => new Intl.DateTimeFormat('es-UY', { dateStyle:'short', timeStyle:'short', timeZone:'America/Montevideo' }).format(new Date());
+const fechaHora = f => new Intl.DateTimeFormat('es-UY', {
+  day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit',
+  hourCycle:'h23', timeZone:'America/Montevideo'
+}).format(new Date(f)).replace(',', '');
 const fechaBonita = f => f.split('-').reverse().join('/');
-let datos = { turnos:{ MATUTINO:[], VESPERTINO:[], NOCTURNO:[] }, historial:[] };
+const filasPorTurno = { MATUTINO:[], VESPERTINO:[], NOCTURNO:[] };
+let historial = [];
 let turno = 'MATUTINO';
-let filas = datos.turnos[turno];
+let filas = filasPorTurno[turno];
+const CAMPOS = ['circuito','empresa','contenedor','estado','tarea'];
+const pendientes = new Map();
+const cambiosRemotos = new Map();
+let ocupado = false;
 
-const nueva = (o = {}) => ({ circuito:'', empresa:'', contenedor:'', estado:'', tarea:'ZONA LIMPIA', ...o });
 const vacia = f => ![f.circuito, f.empresa, f.contenedor, f.estado].some(v => String(v ?? '').trim());
 
-function guardarLocal(){ try{ localStorage.setItem(CLAVE, JSON.stringify(datos)); }catch{ toast('No se pudo guardar en este navegador.', true); } }
-function cargarLocal(){
-  const r = JSON.parse(localStorage.getItem(CLAVE));
-  if (r && r.turnos) {
-    for (const t of TURNOS) datos.turnos[t] = (r.turnos[t] || []).map(nueva);
-    datos.historial = Array.isArray(r.historial) ? r.historial : [];
-  } else {
-    const v1 = JSON.parse(localStorage.getItem('planificacion-zl-v1'));
-    if (Array.isArray(v1)) datos.turnos.MATUTINO = v1.map(nueva);
+async function leerTodo(consulta){
+  const registros = [];
+  for (let n = 0;; n += 1000) {
+    const {data,error} = await consulta().range(n,n+999);
+    if (error) throw error;
+    registros.push(...data);
+    if (data.length < 1000) return registros;
+  }
+}
+const consultaFilas = () => COM2.sb.from('zl_planificacion').select('*').order('turno').order('orden').order('id');
+const ordenarFilas = lista => lista.sort((a,b) => a.orden - b.orden || a.id.localeCompare(b.id));
+const buscarFila = id => TURNOS.flatMap(t => filasPorTurno[t]).find(f => f.id === id);
+const claveCampo = (f,campo) => f.id + ':' + campo;
+const campoActivo = (f,campo) => document.activeElement?.closest('tr')?.dataset.id === f.id
+  && document.activeElement.dataset.campo === campo;
+
+function ponerFila(registro, forzarCampo){
+  const f = buscarFila(registro.id);
+  if (f) {
+    const anterior = f.turno;
+    const cambios = {...registro};
+    for (const campo of CAMPOS) {
+      const clave = claveCampo(f,campo);
+      if (pendientes.has(clave)) delete cambios[campo];
+      else if (campo !== forzarCampo && campoActivo(f,campo)) {
+        cambiosRemotos.set(clave,registro[campo]);
+        delete cambios[campo];
+      } else cambiosRemotos.delete(clave);
+    }
+    Object.assign(f,cambios);
+    if (anterior !== f.turno) {
+      filasPorTurno[anterior].splice(filasPorTurno[anterior].indexOf(f),1);
+      filasPorTurno[f.turno].push(f);
+    }
+  } else filasPorTurno[registro.turno].push(registro);
+  ordenarFilas(filasPorTurno[registro.turno]);
+}
+
+function quitarFila(id){
+  const f = buscarFila(id);
+  if (!f) return;
+  for (const campo of CAMPOS) {
+    const clave = claveCampo(f,campo), p = pendientes.get(clave);
+    if (p) { clearTimeout(p.timer); pendientes.delete(clave); }
+    cambiosRemotos.delete(clave);
+  }
+  filasPorTurno[f.turno].splice(filasPorTurno[f.turno].indexOf(f),1);
+}
+
+async function releerFila(f,campo){
+  const {data,error} = await COM2.sb.from('zl_planificacion').select('*').eq('id',f.id).maybeSingle();
+  if (error) throw error;
+  if (data) {
+    ponerFila(data,campo);
+    const control = [...$('filas').rows].find(tr => tr.dataset.id === f.id)?.querySelector('[data-campo="'+campo+'"]');
+    if (control && !pendientes.has(claveCampo(f,campo))) control.value = f[campo];
+  } else quitarFila(f.id);
+  dibujar();
+}
+
+function cambiarCampo(f,campo,valor){
+  const clave = claveCampo(f,campo);
+  cambiosRemotos.delete(clave);
+  if (f[campo] === valor) return;
+  let p = pendientes.get(clave);
+  if (!p) {
+    p = {f,campo,confirmado:f[campo],valor};
+    pendientes.set(clave,p);
+  }
+  f[campo] = p.valor = valor;
+  clearTimeout(p.timer);
+  p.timer = setTimeout(() => guardarCampo(f,campo),700);
+}
+
+function salirCampo(f,campo,control){
+  const clave = claveCampo(f,campo);
+  if (cambiosRemotos.has(clave) && !pendientes.has(clave)) {
+    f[campo] = cambiosRemotos.get(clave);
+    cambiosRemotos.delete(clave);
+    if (control.tagName === 'SELECT') {
+      opciones(control,campo === 'estado' ? ESTADOS : TAREAS,f[campo],campo === 'estado' ? '—' : undefined);
+      if (campo === 'estado') control.dataset.e = f.estado;
+    }
+    if (f[campo]) control.classList.remove('falta');
+    marcarRepetidos();
+  }
+  if (control.tagName === 'INPUT') control.value = f[campo] ?? '';
+  guardarCampo(f,campo);
+}
+
+async function guardarCampo(f,campo){
+  const clave = claveCampo(f,campo), p = pendientes.get(clave);
+  if (!p) return true;
+  clearTimeout(p.timer);
+  if (p.enCurso) {
+    if (!await p.enCurso) return false;
+    return guardarCampo(f,campo);
+  }
+  if (p.valor === p.confirmado) { pendientes.delete(clave); return true; }
+  const valor = p.valor;
+  p.enCurso = (async () => {
+    try {
+      const {error} = await COM2.sb.from('zl_planificacion').update({[campo]:valor}).eq('id',f.id);
+      if (error) throw error;
+      p.confirmado = valor;
+      if (p.valor === valor && pendientes.get(clave) === p) {
+        clearTimeout(p.timer);
+        pendientes.delete(clave);
+      }
+      return true;
+    } catch (e) {
+      toast('No se pudo guardar. '+e.message,true);
+      clearTimeout(p.timer);
+      if (pendientes.get(clave) === p) pendientes.delete(clave);
+      try { await releerFila(f,campo); }
+      catch (error) { toast('No se pudo leer la fila. '+error.message,true); }
+      return false;
+    } finally { p.enCurso = null; }
+  })();
+  return p.enCurso;
+}
+
+async function guardarPendientes(t){
+  let ok = true;
+  for (;;) {
+    const lista = [...pendientes.values()].filter(p => p.f.turno === t);
+    if (!lista.length) return ok;
+    const resultados = await Promise.all(lista.map(p => guardarCampo(p.f,p.campo)));
+    ok = ok && resultados.every(Boolean);
   }
 }
 
@@ -528,38 +654,37 @@ function opciones(sel, lista, actual, vacio){
 
 function celdaInput(f, campo, clase, lista, tipo='text'){
   const td = document.createElement('td'); td.className = clase;
-  const i = document.createElement('input'); i.className = 'in'; i.type = tipo; i.value = f[campo];
+  const i = document.createElement('input'); i.className = 'in'; i.type = tipo; i.value = f[campo] ?? ''; i.dataset.campo = campo;
   if (lista) i.setAttribute('list', lista);
   if (campo === 'circuito') i.autocapitalize = 'characters';
   if (tipo === 'number') { i.min = 1; i.step = 1; i.inputMode = 'numeric'; }
   i.addEventListener('input', () => {
-    f[campo] = campo === 'circuito' ? i.value.toUpperCase().trim() : i.value;
+    cambiarCampo(f,campo,campo === 'circuito' ? i.value.toUpperCase().trim() : i.value);
     if (i.value.trim()) i.classList.remove('falta');
-    guardarLocal(); marcarRepetidos();
+    marcarRepetidos();
   });
-  if (campo === 'circuito') i.addEventListener('blur', () => { i.value = f.circuito; });
+  i.addEventListener('blur', () => salirCampo(f,campo,i));
   td.append(i); return td;
 }
 
 function celdaSelect(f, campo, clase, lista, vacio){
   const td = document.createElement('td'); td.className = clase;
   const s = document.createElement('select');
-  s.className = 'sel'; opciones(s, lista, f[campo], vacio);
+  s.className = 'sel'; s.dataset.campo = campo; opciones(s, lista, f[campo], vacio);
   if (campo === 'estado') { s.dataset.e = f.estado; }
   s.addEventListener('change', () => {
-    f[campo] = s.value;
+    cambiarCampo(f,campo,s.value);
     if (s.value.trim()) s.classList.remove('falta');
     if (campo==='estado') s.dataset.e = s.value;
-    guardarLocal(); marcarRepetidos();
+    guardarCampo(f,campo); marcarRepetidos();
   });
+  s.addEventListener('blur', () => salirCampo(f,campo,s));
   td.append(s); return td;
 }
 
-function dibujar(){
-  const tb = $('filas'); tb.replaceChildren();
-  filas.forEach((f, idx) => {
-    const tr = tb.insertRow();
-    const n = tr.insertCell(); n.className = 'n'; n.textContent = idx + 1;
+function crearFila(f){
+    const tr = document.createElement('tr'); tr.dataset.id = f.id;
+    const n = tr.insertCell(); n.className = 'n';
     tr.append(
       celdaInput(f, 'circuito', 'c-circ', 'lcirc'),
       celdaInput(f, 'empresa', 'c-emp', 'lemp'),
@@ -569,12 +694,54 @@ function dibujar(){
     );
     const a = tr.insertCell(); a.className = 'acc';
     const d = Object.assign(document.createElement('button'), { type:'button', className:'btn sec chico', textContent:'Duplicar', title:'Duplicar fila' });
-    d.onclick = () => { filas.splice(idx + 1, 0, nueva({ ...f, contenedor:'' })); guardarLocal(); dibujar(); };
+    d.onclick = () => ejecutar(async () => {
+      const lista = filasPorTurno[f.turno], siguiente = lista[lista.indexOf(f)+1];
+      await insertarFila({turno:f.turno, orden:siguiente ? (f.orden+siguiente.orden)/2 : f.orden+1,
+        circuito:f.circuito, empresa:f.empresa, contenedor:'', estado:f.estado, tarea:f.tarea});
+    });
     const x = Object.assign(document.createElement('button'), { type:'button', className:'btn sec chico borrar', textContent:'Borrar' });
-    x.onclick = async () => { if (!await preguntar('¿Borrar esta fila?', 'Borrar', true)) return; filas.splice(idx, 1); guardarLocal(); dibujar(); };
+    x.onclick = () => ejecutar(async () => {
+      if (!await preguntar('¿Borrar esta fila?', 'Borrar', true)) return;
+      const {error} = await COM2.sb.from('zl_planificacion').delete().eq('id',f.id);
+      if (error) throw error;
+      quitarFila(f.id); dibujar();
+    });
     a.append(d, ' ', x);
+    return tr;
+}
+
+function dibujar(){
+  const tb = $('filas');
+  const existentes = new Map([...tb.rows].map(tr => [tr.dataset.id,tr]));
+  const ids = new Set(filas.map(f => f.id));
+  for (const [id,tr] of existentes) if (!ids.has(id)) tr.remove();
+  const activo = document.activeElement;
+  const seleccion = activo?.selectionStart != null ? [activo.selectionStart,activo.selectionEnd,activo.selectionDirection] : null;
+  filas.forEach((f,idx) => {
+    const tr = existentes.get(f.id) || crearFila(f);
+    tr.cells[0].textContent = idx+1;
+    for (const c of tr.querySelectorAll('[data-campo]')) {
+      const campo = c.dataset.campo, valor = f[campo] ?? '';
+      if (c !== activo && !pendientes.has(claveCampo(f,campo)) && c.value !== valor) {
+        if (c.tagName === 'SELECT') opciones(c,campo === 'estado' ? ESTADOS : TAREAS,valor,campo === 'estado' ? '—' : undefined);
+        else c.value = valor;
+        if (valor) c.classList.remove('falta');
+      }
+      if (campo === 'estado') c.dataset.e = f.estado;
+    }
+    if (tb.rows[idx] !== tr) {
+      if (tr.contains(activo)) {
+        // Mantener el control enfocado en el DOM incluso al cambiar el orden.
+        while (tb.rows[idx] !== tr) tb.insertBefore(tb.rows[idx],tr.nextSibling);
+      } else tb.insertBefore(tr,tb.rows[idx] || null);
+    }
   });
+  if (tb.contains(activo) && document.activeElement !== activo) {
+    activo.focus({preventScroll:true});
+    if (seleccion) activo.setSelectionRange(...seleccion);
+  }
   $('vacio').hidden = filas.length > 0;
+  actualizarBotones();
   marcarRepetidos();
 }
 
@@ -595,39 +762,71 @@ function llenarListas(){
   listaEmpresas();
 }
 
-$('agregar').onclick = () => { filas.push(nueva(filas.length ? { empresa:filas[filas.length-1].empresa, tarea:filas[filas.length-1].tarea, estado:filas[filas.length-1].estado } : {})); guardarLocal(); dibujar(); const ult = $('filas').lastElementChild; ult?.querySelector('input')?.focus(); };
-$('ordenar').onclick = () => {
-  const comparar = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'es', { sensitivity:'base' });
-  filas.sort((a, b) => Number(!a.empresa?.trim()) - Number(!b.empresa?.trim())
-    || comparar(a.empresa, b.empresa)
-    || comparar(a.circuito, b.circuito)
-    || Number(a.contenedor) - Number(b.contenedor));
-  guardarLocal(); dibujar(); toast('Ordenado por empresa.');
-};
+function actualizarBotones(){
+  for (const b of document.querySelectorAll('#turnos button, #filas button, #agregar, #ordenar, #finalizar')) b.disabled = ocupado;
+}
+
+async function ejecutar(accion){
+  if (ocupado) return;
+  ocupado = true; actualizarBotones();
+  try { await accion(); }
+  catch (e) { toast(e.message,true); }
+  finally { ocupado = false; actualizarBotones(); }
+}
+
+async function insertarFila(valores){
+  const {data,error} = await COM2.sb.from('zl_planificacion').insert(valores).select().single();
+  if (error) throw error;
+  ponerFila(data); dibujar();
+  return data;
+}
+
+$('agregar').onclick = () => ejecutar(async () => {
+  const ultima = filas[filas.length-1];
+  const f = await insertarFila({turno,orden:(ultima?.orden ?? 0)+1,
+    empresa:ultima?.empresa ?? '', tarea:ultima?.tarea ?? 'ZONA LIMPIA', estado:ultima?.estado ?? ''});
+  [...$('filas').rows].find(tr => tr.dataset.id === f.id)?.querySelector('input')?.focus();
+});
+$('ordenar').onclick = () => ejecutar(async () => {
+  if (!await guardarPendientes(turno)) return;
+  const {error} = await COM2.sb.rpc('zl_ordenar_turno',{p_turno:turno});
+  if (error) throw error;
+  const registros = await leerTodo(() => consultaFilas().eq('turno',turno));
+  const ids = new Set(registros.map(f => f.id));
+  for (const f of [...filas]) if (!ids.has(f.id)) quitarFila(f.id);
+  registros.forEach(f => ponerFila(f));
+  dibujar(); toast('Ordenado por empresa.');
+});
 
 
 function dibujarTabs(){
-  const t = $('turnos'); t.replaceChildren();
+  const t = $('turnos');
   for (const nombre of TURNOS) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = nombre === turno ? 'on' : ''; b.setAttribute('role', 'tab');
+    let b = [...t.children].find(el => el.dataset.turno === nombre);
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button'; b.dataset.turno = nombre; b.setAttribute('role', 'tab');
+      b.innerHTML = `${ICONOS_TURNO[nombre]}${COM2.esc(nombre[0] + nombre.slice(1).toLowerCase())}<span class="cnt"></span>`;
+      b.onclick = () => { turno = nombre; filas = filasPorTurno[turno]; cambiarTurno(); };
+      t.append(b);
+    }
+    b.className = nombre === turno ? 'on' : '';
     b.setAttribute('aria-selected', String(nombre === turno));
-    const n = datos.turnos[nombre].filter(f => !vacia(f)).length;
-    b.innerHTML = `${ICONOS_TURNO[nombre]}${COM2.esc(nombre[0] + nombre.slice(1).toLowerCase())}<span class="cnt">${COM2.esc(n)}</span>`;
-    b.onclick = () => { turno = nombre; filas = datos.turnos[turno]; cambiarTurno(); };
-    t.append(b);
+    const n = filasPorTurno[nombre].filter(f => !vacia(f)).length;
+    b.querySelector('.cnt').textContent = n;
+    b.disabled = ocupado;
   }
 }
 function cambiarTurno(){
-  if (!filas.length) filas.push(nueva());
   listaEmpresas(); dibujarTabs(); dibujar();
 }
 
 function configurarFinalizacion(yo){
   const puedeFinalizar = yo.rol !== 'operador';
   $('finalizar').hidden = !puedeFinalizar;
-  $('finalizar').onclick = async () => {
+  $('finalizar').onclick = () => ejecutar(async () => {
     if (!puedeFinalizar) return;
+    if (!await guardarPendientes(turno)) return;
     const lleno = filas.filter(f => !vacia(f));
     let incompletas = 0, primeraFalta;
     [...$('filas').rows].forEach((tr, idx) => {
@@ -649,12 +848,13 @@ function configurarFinalizacion(yo){
     const fecha = hoy();
     const msg = `¿Finalizar el turno ${turno} del ${fechaBonita(fecha)}?\n\nSe guardan ${lleno.length} filas en el historial y este turno queda vacío.`;
     if (!await preguntar(msg, 'Finalizar turno')) return;
-    datos.historial.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), fecha, turno, guardado: ahora(), filas: lleno.map(f => ({ ...f })) });
-    datos.turnos[turno] = [];
-    filas = datos.turnos[turno];
-    guardarLocal(); cambiarTurno(); dibujarHistorial();
+    const {data,error} = await COM2.sb.rpc('zl_finalizar_turno',{p_turno:turno});
+    if (error) throw error;
+    for (const f of [...filas]) quitarFila(f.id);
+    agregarHistorial(Array.isArray(data) ? data[0] : data);
+    cambiarTurno(); dibujarHistorial();
     toast(`Turno ${turno} guardado en el historial.`);
-  };
+  });
 }
 
 const aTSV = fs => fs.map(f => [f.circuito, f.empresa, f.contenedor, f.estado, f.tarea].join('\t')).join('\n');
@@ -665,7 +865,7 @@ async function copiarTexto(txt){
 
 const filtrosHistorial = ['hfiltro','hfecha','hempresa','hcircuito'];
 function actualizarOpcionesHistorial(){
-  const todas = datos.historial.flatMap(h => h.filas);
+  const todas = historial.flatMap(h => h.filas);
   for (const [id, campo, etiqueta] of [['hempresa','empresa','Todas las empresas'], ['hcircuito','circuito','Todos los circuitos']]) {
     const sel = $(id);
     const valores = [...new Set(todas.map(f => f[campo]).filter(Boolean))]
@@ -676,10 +876,10 @@ function actualizarOpcionesHistorial(){
 }
 function historialFiltrado(){
   const [t, fecha, empresa, circuito] = filtrosHistorial.map(id => $(id).value);
-  return datos.historial.filter(h => (!t || h.turno === t) && (!fecha || h.fecha === fecha))
+  return historial.filter(h => (!t || h.turno === t) && (!fecha || h.fecha === fecha))
     .map(h => ({ h, visibles:h.filas.filter(f => (!empresa || f.empresa === empresa) && (!circuito || f.circuito === circuito)) }))
     .filter(({ visibles }) => visibles.length)
-    .sort((a, b) => b.h.fecha.localeCompare(a.h.fecha) || b.h.guardado.localeCompare(a.h.guardado));
+    .sort((a, b) => b.h.fecha.localeCompare(a.h.fecha) || new Date(b.h.guardado) - new Date(a.h.guardado));
 }
 function dibujarHistorial(){
   actualizarOpcionesHistorial();
@@ -690,7 +890,7 @@ function dibujarHistorial(){
   for (const { h, visibles } of lista) {
     const d = document.createElement('details'); d.className = 'hist';
     const sm = document.createElement('summary');
-    sm.innerHTML = `${COM2.esc(fechaBonita(h.fecha))} <span class="est" style="--c:var(--azul)">${COM2.esc(h.turno)}</span> <span class="meta">${COM2.esc(filtroFilas ? visibles.length + ' de ' + h.filas.length : visibles.length)} filas · guardado ${COM2.esc(String(h.guardado).replace(/^(\d{1,2})\/(\d{1,2})\/(\d{2})(?=,)/, (_, d, m, a) => d.padStart(2, '0') + '/' + m.padStart(2, '0') + '/20' + a))}</span>`;
+    sm.innerHTML = `${COM2.esc(fechaBonita(h.fecha))} <span class="est" style="--c:var(--azul)">${COM2.esc(h.turno)}</span> <span class="meta">${COM2.esc(filtroFilas ? visibles.length + ' de ' + h.filas.length : visibles.length)} filas · guardado ${COM2.esc(fechaHora(h.guardado))}${h.guardado_nombre ? ' · por ' + COM2.esc(h.guardado_nombre) : ''}</span>`;
     const cuerpo = document.createElement('div'); cuerpo.className = 'cuerpo';
     const bar = document.createElement('div'); bar.className = 'acciones-zl';
     const bCopiar = Object.assign(document.createElement('button'), { type:'button', className:'btn sec chico', textContent:'Copiar' });
@@ -744,12 +944,37 @@ document.addEventListener('click', e => {
 }, true);
 
 let controlesListos = false;
-function iniciar(){
+let canal;
+function agregarHistorial(h){
+  if (h && !historial.some(registro => registro.id === h.id)) historial.push(h);
+}
+
+function conectarRealtime(){
+  if (canal) return;
+  canal = COM2.sb.channel('planificacion-zl')
+    .on('postgres_changes',{event:'*',schema:'public',table:'zl_planificacion'},p => {
+      if (p.eventType === 'DELETE') quitarFila(p.old.id);
+      else ponerFila(p.new);
+      dibujar();
+    })
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'zl_planificacion_historial'},p => {
+      agregarHistorial(p.new); dibujarHistorial(); dibujarTabs();
+    })
+    .subscribe();
+}
+
+async function iniciar(){
   $('contenido').hidden = true;
   COM2.carga.mostrar();
   try {
-    cargarLocal();
-    filas = datos.turnos[turno];
+    const [registros,guardados] = await Promise.all([
+      leerTodo(consultaFilas),
+      leerTodo(() => COM2.sb.from('zl_planificacion_historial').select('*').order('fecha',{ascending:false}).order('guardado',{ascending:false}).order('id'))
+    ]);
+    for (const t of TURNOS) filasPorTurno[t].length = 0;
+    for (const f of registros) filasPorTurno[f.turno].push(f);
+    for (const t of TURNOS) ordenarFilas(filasPorTurno[t]);
+    historial = guardados;
     llenarListas();
     if (!controlesListos) {
       fxFecha($('hfecha'), 'Todas las fechas');
@@ -762,10 +987,11 @@ function iniciar(){
     dibujarHistorial();
     $('contenido').hidden = false;
     COM2.carga.listo();
+    conectarRealtime();
     if (history.state?.vista === 'historial') mostrarVista(true);
   } catch (error) {
     console.error(error);
-    COM2.carga.error('No se pudo leer la información.', iniciar);
+    COM2.carga.error('No se pudo leer la información. '+error.message, iniciar);
   }
 }
 COM2.acceso({ roles: [...COM2.ROLES_SUPERVISION, 'operador'] }).then(yo => {
