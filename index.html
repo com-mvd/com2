@@ -253,14 +253,6 @@ async function mostrarMenu() {
     const { data, error: e } = await sb.from('secciones').select('id,nombre,archivo,grupo,orden,panel,icono,color').eq('activa', true).order('grupo').order('orden').order('nombre');
     if (e) throw e;
     secciones = data;
-    // 23/12: Planificación Zona Limpia sale de prueba. Mientras no se corra sql/68 (Supabase), el menú pone
-    // las tarjetas de Supervisor y Operador y saca la de Auxiliar. Con sql/68 corrido esto no hace nada.
-    if (!secciones.some(s => s.id === 'planificacion-zona-limpia-operador')) {
-      const pzl = { nombre: 'Planificación Zona Limpia', archivo: 'planificacion-zona-limpia.html', grupo: 'Zona Limpia', icono: 'planilla', color: 'teal' };
-      secciones = secciones.filter(s => s.id !== 'planificacion-zona-limpia').concat(
-        { ...pzl, id: 'planificacion-zona-limpia', orden: 50, panel: 'supervisor' },
-        { ...pzl, id: 'planificacion-zona-limpia-operador', orden: 10, panel: 'operador' });
-    }
   }
   dibujarMenu();
   ver('vMenu');
