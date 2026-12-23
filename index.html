@@ -377,8 +377,10 @@ function dibujarMenu() {
   $('okClave').hidden = true;
   const del = secciones ? secciones.filter(s => s.panel === panel) : [];
   if (panel === 'supervisor') return dibujarSupervisor(del);
-  // Panel Operador (17/11): el recuadro Generales igual que en Supervisor (sin Actualizar) y debajo las demás tarjetas
-  if (panel === 'operador') return dibujarSupervisor(del, SERVICIOS.filter(s => s.sinBase));
+  // Panel Operador (17/11): el recuadro Generales igual que en Supervisor (sin Actualizar) y debajo las demás tarjetas.
+  // 23/12: también el recuadro Zona Limpia, sin Actualizar (la base se actualiza sola cada 30 min); sale si tiene páginas de operador.
+  if (panel === 'operador') return dibujarSupervisor(del, SERVICIOS.filter(s => s.sinBase || s.id === 'zona-limpia')
+    .map(s => s.sinBase ? s : { ...s, sinBase: true }));
   const tarjetas = panel === 'admin' ? tarjetasAdmin(del) : del;
   if (!tarjetas.length) { $('menu').innerHTML = '<p class="vacio">Todavía no hay nada en este panel.</p>'; return; }
   // Todas las tarjetas juntas, sin títulos de grupo (pedido del usuario, 13/11): hasta 3 por renglón,
