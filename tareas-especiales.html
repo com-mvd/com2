@@ -134,6 +134,9 @@
     .tabla .sel { padding-right:24px; background-position:right 8px center; text-align:center; text-align-last:center; font-weight:600 }
     .tabla .in[aria-invalid="true"] { border-color:var(--rojo); background:var(--rojo-suave) }
     .editable { min-width:940px }
+    /* Acopios: la dirección se tiene que leer entera; municipio y circuito son cortos */
+    .editable .in[data-campo="direccion"] { min-width:300px }
+    .editable .in:is([data-campo="municipio"],[data-campo="circuito"]) { min-width:60px; max-width:90px }
     .jornada { min-width:1180px; table-layout:fixed }
     /* Líneas que se vean sobre los colores de los bloques (también en modo oscuro). Van como sombra interna de cada celda
        y no como borde: con la pantalla escalada (125 %) los bordes de 1 px quedaban en 0,8 px y se perdían tramos */
@@ -161,8 +164,12 @@
     .aviso-copia.on { opacity:1; transform:translate(-50%,0) }
     .sin-horas { --fila:var(--celeste) }
     .terminada { --fila:var(--verde-suave) }
-    /* Bloques de la jornada y del formato: blanco y gris neutro intercalados */
+    /* El formato alterna blanco y gris. */
     .bloque-alterno { --fila:var(--gris) }
+    .block-0 { --fila:var(--celeste) } .block-1 { --fila:var(--rosa) }
+    .block-2 { --fila:var(--verde-suave) } .block-3 { --fila:var(--amarillo) } .barrio { --fila:var(--gris) }
+    .btn[data-accion="retiro"][aria-pressed="true"][data-valor="si"] { background:var(--est-verde); color:var(--c-est-verde) }
+    .btn[data-accion="retiro"][aria-pressed="true"][data-valor="tenia"] { background:var(--est-amarillo); color:var(--c-est-amarillo) }
     .sin-asignar { --fila:var(--rojo-suave) }
     .iniciada,.falta-persona { --fila:var(--naranja) }
     .task,.lines { white-space:pre-wrap; overflow-wrap:anywhere }
@@ -290,6 +297,7 @@
   </dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
   <script src="assets/comun.js?v=202611171900"></script>
+  <script src="assets/esquinas.js?v=202612281200"></script>
   <script>
     'use strict';
 
@@ -309,7 +317,6 @@
     const ESTADOS_ELEGIBLES = ESTADOS.filter(estado => estado !== NO_CONTESTA);
     const ASISTENCIA = ['Asistió','No asistió','Sale tarde','No culmina la jornada','No reporta','Libre','Asistió día libre','Planificación suspendida','Certificación médica','Certificado','Sin saldo','Sin contrato','Sin tarea asignada','Sin asignación de tareas','Sin seguro'];
     const NO_RETIRA = 'NO RETIRA BOLSAS, YA TENIA';
-    const FERIADO = 'TAREA SUPRIMIDA POR FERIADO';
     const MOVIMIENTOS = ['Reposicion Stock','Stock inicial','Camioneta lleva bolsas','Cuadrilla','Otra'];
     const ZONA = 'America/Montevideo';
     const reloj = new Intl.DateTimeFormat('es-UY',{ timeZone:ZONA, hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
@@ -338,9 +345,18 @@
       return null;
     }
 
+    function detallePapeleras(texto = '') {
+      const patron = /(\d+)\s*papeleras?\b/i;
+      const resultado = texto.match(patron);
+      if (!resultado) return null;
+      return { concepto:texto.replace(patron,' ').trim().replace(/\s+/g,' '), cantidad:Number(resultado[1]) };
+    }
+
     function calcularStock(registro) {
       return registro.reduce((total, fila) => {
-        if (normalizar(fila.observaciones) === normalizar(NO_RETIRA)) return total;
+        if ('retiro' in fila) {
+          if (!normalizar(fila.concepto) || (llevaRetiro(fila) && fila.retiro !== 'si')) return total;
+        } else if (normalizar(fila.observaciones) === normalizar(NO_RETIRA)) return total;
         const cantidad = Number(fila.cantidad);
         const entrada = MOVIMIENTOS.slice(0,2).some(concepto => normalizar(concepto) === normalizar(fila.concepto));
         return total + (Number.isFinite(cantidad) ? cantidad * (entrada ? 1 : -1) : 0);
@@ -433,16 +449,22 @@
       }
 
       function nuevasBolsas(datos,fecha) {
-        if (datos.bolsas_generadas[fecha]) return;
-        const restringido = ['MARTES','MIÉRCOLES'].includes(diaSemana(fecha));
-        for (const concepto of datos.bolsas_conceptos) {
-          if (!concepto.turno || (restringido && concepto.no_martes_miercoles)) continue;
-          datos.bolsas_registro.push(conId({
-            fecha, concepto:concepto.concepto, cantidad:concepto.cantidad, turno:concepto.turno,
-            transportista:'', observaciones:''
-          }));
+        const jornada = datos.jornadas[fecha];
+        if (!jornada || fecha < calendario.format(new Date())) return;
+        if (datos.bolsas_generadas[fecha] === 'jornada' || bolsaDelDia(datos,fecha).some(fila => fila.tarea)) return;
+        datos.bolsas_registro = datos.bolsas_registro.filter(fila =>
+          fila.fecha !== fecha || fila.extra || !fila.turno || fila.transportista || fila.observaciones || 'retiro' in fila);
+        for (const bloque of jornada) {
+          for (const tarea of bloque.tareas) {
+            const detalle = detallePapeleras(tarea.tarea);
+            if (!detalle) continue;
+            datos.bolsas_registro.push(conId({
+              fecha, tarea:tarea.id, ...detalle, turno:bloque.turno,
+              transportista:trabajadoresTarea(bloque,tarea)[0]?.transportista || '', retiro:''
+            }));
+          }
         }
-        datos.bolsas_generadas[fecha] = true;
+        datos.bolsas_generadas[fecha] = 'jornada';
       }
 
       const mismaFeria = (fila, formato) => fila.origen === formato.id || ['municipio','circuito','direccion'].every(campo =>
@@ -480,6 +502,7 @@
                 ({ ...tarea, id:idNuevo(), estado:SIN_ASIGNAR, inicio:'', fin:'' }));
               return tareas.length ? [{ ...bloque, id:idNuevo(), transportistas:[], tareas }] : [];
             });
+            nuevasBolsas(datos,fecha);
           });
         },
         // Día que se trabaja: hoy, o mañana si la jornada de hoy ya se cerró
@@ -513,7 +536,16 @@
           });
         },
         async guardarTarea(fecha,bloque,id,cambios) {
-          editar(datos => Object.assign(encontrar(encontrar(datos.jornadas[fecha],bloque).tareas,id),cambios));
+          editar(datos => {
+            const grupo = encontrar(datos.jornadas[fecha],bloque);
+            const tarea = encontrar(grupo.tareas,id);
+            const anterior = trabajadoresTarea(grupo,tarea)[0]?.transportista || '';
+            Object.assign(tarea,cambios);
+            const actual = trabajadoresTarea(grupo,tarea)[0]?.transportista || '';
+            if (actual === anterior) return;
+            const bolsa = bolsaDelDia(datos,fecha).find(fila => fila.tarea === id);
+            if (bolsa && (!bolsa.transportista || bolsa.transportista === anterior)) bolsa.transportista = actual;
+          });
         },
         async leerFeriasDisponibles(fecha) {
           const datos = leer();
@@ -533,12 +565,12 @@
         async leerFilas(lista,fecha) { return leer()[lista][fecha] ?? []; },
         async leerBolsas(fecha) {
           let datos = leer();
-          // Como el disparador de las 3:00 de la planilla: solo hoy o días pasados, así mirar un día futuro no baja el stock
-          if (!datos.bolsas_generadas[fecha] && fecha <= calendario.format(new Date())) {
+          if (datos.jornadas[fecha] && fecha >= calendario.format(new Date()) &&
+              datos.bolsas_generadas[fecha] !== 'jornada' && !bolsaDelDia(datos,fecha).some(fila => fila.tarea)) {
             editar(d => nuevasBolsas(d,fecha));
             datos = leer();
           }
-          return { filas:bolsaDelDia(datos,fecha), registro:datos.bolsas_registro, conceptos:datos.bolsas_conceptos };
+          return { jornada:Boolean(datos.jornadas[fecha]), filas:bolsaDelDia(datos,fecha), registro:datos.bolsas_registro, conceptos:datos.bolsas_conceptos };
         },
         // Asistencia: lo pegado en A–D y la columna H que arma "Actualizar asistencia", por día
         async leerAsistencia(fecha) {
@@ -620,7 +652,7 @@
     let vista = null;
     let secuencia = 0;
     let dialogoActivo = null;
-    let indicadorJornada = 'total';
+    const indicadorJornada = new Set();
     // Como el botón "Ocultar F-G" de la planilla: Mensaje y Detalle no se usan todo el día
     let verMensajes = localStorage.getItem('te2:mensajes') !== 'no';
     const historial = { desde:'', hasta:'', concepto:'', pagina:0, abierto:false };
@@ -782,9 +814,7 @@
     }
 
 
-    // Un recuadro por color de estado; 'total' es "sin filtro" y no se dibuja
     const INDICADORES_JORNADA = {
-      total:['Todas'],
       'sin-asignar':['Aún por asignar',[SIN_ASIGNAR],'gris'],
       'por-iniciar':['Por iniciar',[ENVIADA,ACEPTADA],'amarillo'],
       'en-proceso':['En proceso',[EN_PROCESO],'naranja'],
@@ -792,14 +822,19 @@
       realizadas:['Realizadas',[REALIZADA,PARCIAL],'verde']
     };
 
+    function coincideIndicador(bloque,tarea) {
+      return !indicadorJornada.size || estadosTarea(bloque,tarea).some(estado =>
+        [...indicadorJornada].some(id => INDICADORES_JORNADA[id][1].includes(estado)));
+    }
+
     function kpisJornada(bloques) {
       programarCuentas();
       // Cada trabajador cuenta por separado (una fila por transportista)
       const todos = bloques.flatMap(bloque => bloque.tareas.flatMap(tarea => estadosTarea(bloque,tarea)));
-      return Object.entries(INDICADORES_JORNADA).filter(([id]) => id !== 'total').map(([id,[titulo,estados,color]]) => {
+      return Object.entries(INDICADORES_JORNADA).map(([id,[titulo,estados,color]]) => {
         const total = todos.filter(estado => estados.includes(estado)).length;
         return `<button type="button" class="kpi" data-accion="filtrar-jornada" data-indicador="${id}"
-          aria-controls="tabla-jornada" aria-pressed="${id === indicadorJornada}">
+          aria-controls="tabla-jornada" aria-pressed="${indicadorJornada.has(id)}">
           <span class="kpi-t"><i class="punto ${color}" aria-hidden="true"></i>${titulo}</span><strong class="kpi-n">${total}</strong>
         </button>`;
       }).join('');
@@ -869,21 +904,19 @@
     function tablaJornada() {
       const bloques = vista;
       const columnas = columnasJornada();
-      const [,estados] = INDICADORES_JORNADA[indicadorJornada];
       let contenido = '';
       let ultimoTurno = null;
       const orden = TURNOS.concat(opcionesUnicas(bloques.map(b => b.turno)).filter(turno => !TURNOS.includes(turno)));
       const ordenados = [...bloques].sort((a,b) => orden.indexOf(a.turno) - orden.indexOf(b.turno));
-      let visibles = 0;
-      for (const bloque of ordenados) {
-        const tareas = estados ? bloque.tareas.filter(tarea => estadosTarea(bloque,tarea).some(estado => estados.includes(estado))) : bloque.tareas;
+      for (const [i,bloque] of ordenados.entries()) {
+        const tareas = bloque.tareas.filter(tarea => coincideIndicador(bloque,tarea));
         const filas = tareas.reduce((total,tarea) => total + cantidadTrabajadores(bloque,tarea),0);
         if (!tareas.length) continue;
         if (ultimoTurno !== bloque.turno) {
           ultimoTurno = bloque.turno;
           contenido += `<tbody class="shift"><tr class="shift"><td colspan="${columnas.length}">${esc(ultimoTurno || 'Sin turno')}</td></tr></tbody>`;
         }
-        const color = visibles++ % 2 ? 'bloque-alterno' : '';
+        const color = /^BARRIO\b/i.test(bloque.bloque) ? 'barrio' : 'block-' + i % 4;
         contenido += `<tbody class="${color}" data-bloque="${esc(bloque.id)}">${tareas.map((t,j) => filaTarea(bloque,t,j === 0,filas)).join('')}</tbody>`;
       }
       if (!contenido) {
@@ -946,8 +979,8 @@
       erroresCierre.clear();
       if (problemas.length) {
         problemas.forEach(item => erroresCierre.add(item.tarea.id));
-        if (indicadorJornada !== 'total') {
-          indicadorJornada = 'total';
+        if (indicadorJornada.size) {
+          indicadorJornada.clear();
           $('indicadores').innerHTML = kpisJornada(vista);
         }
         actualizarTablaJornada();
@@ -962,7 +995,7 @@
       const cerrada = fecha;
       await ejecutar(async () => {
         await Datos.cerrarJornada(cerrada,usuario);
-        indicadorJornada = 'total';
+        indicadorJornada.clear();
         await cargarVista();
         avisoCopia(`Jornada del ${fechaCorta(cerrada)} cerrada y respaldada`);
       });
@@ -974,7 +1007,7 @@
       return fila.transportista ? 'sin-horas' : 'sin-asignar';
     }
 
-    const AVISO_DIRECCION = "Dirección no reconocida: escribí 'Calle de X a Y' o 'Calle y Calle'";
+    const AVISO_DIRECCION = 'Dirección no reconocida. Calle 1 de Calle 2 a Calle 3, o Calle 1 y Calle 2';
 
     function linkEditable(campoLink,fila) {
       const titulo = campoLink === 'inicio' ? 'Inicio' : 'Fin';
@@ -982,9 +1015,9 @@
         `<span data-mapa="${campoLink}">${linkMapa(fila[campoLink],'Abrir en Maps')}</span>`;
     }
 
-    function filaRecorrido(fila,acopio) {
+    function filaRecorrido(fila,acopio,acciones) {
       const direccion = acopio ? campo('direccion',fila.direccion,'Dirección') +
-        `<p class="error" data-aviso-direccion${!fila.direccion || separarDireccion(fila.direccion) ? ' hidden' : ''}>${AVISO_DIRECCION}</p>` : `<span class="task">${esc(fila.direccion)}</span>`;
+        `<p class="error" data-aviso-direccion${!fila.direccion || (fila.reconocida ?? separarDireccion(fila.direccion)) ? ' hidden' : ''}>${esc(AVISO_DIRECCION)}</p>` : `<span class="task">${esc(fila.direccion)}</span>`;
       return `<tr data-id="${esc(fila.id)}" class="${colorRecorrido(fila)}">
         <td>${acopio ? campo('municipio',fila.municipio,'Municipio') : esc(fila.municipio)}</td>
         <td>${acopio ? campo('circuito',fila.circuito,'Circuito') : esc(fila.circuito)}</td>
@@ -995,18 +1028,19 @@
         ${acopio ? '' : '<td>' + estadoTarea(fila.estado) + '</td>'}
         <td>${horaCampo('hora_inicio',fila.hora_inicio,'Hora inicio')}</td>
         <td>${horaCampo('hora_fin',fila.hora_fin,'Hora fin')}</td>
-        ${acopio ? '<td>' + boton('Borrar','borrar-acopio','','sec sm danger') + '</td>' : ''}
+        ${acciones ? '<td>' + (acopio || fila.manual ? boton('Borrar',acopio ? 'borrar-acopio' : 'borrar-feria','','sec sm danger') : '') + '</td>' : ''}
       </tr>`;
     }
 
     function renderRecorridos(acopio) {
       const filas = vista;
       if (!acopio && !filas.length) return vacio('No hay ferias elegidas para hoy',boton('Elegir ferias del día','elegir-ferias','',''));
-      const columnas = ['Municipio','Circuito','Dirección','Inicio','Fin','Transportista',...(acopio ? [] : ['Estado']),'Hora inicio','Hora fin',...(acopio ? ['Acciones'] : [])];
+      const acciones = acopio || filas.some(fila => fila.manual);
+      const columnas = ['Municipio','Circuito','Dirección','Inicio','Fin','Transportista',...(acopio ? [] : ['Estado']),'Hora inicio','Hora fin',...(acciones ? ['Acciones'] : [])];
       return `<section class="card stack">
         <div class="bar">${acopio ? boton('+ Agregar acopio','agregar-acopio','','') : boton('Agregar más ferias','elegir-ferias','','')}
-          ${acopio ? '<p class="small">(Calle 1 de Calle 2 a Calle 3) o (Calle 1 y Calle 2)</p>' : ''}</div>
-        ${filas.length ? tabla(columnas,filas.map(fila => filaRecorrido(fila,acopio)).join(''),'editable') : '<p class="empty">Todavía no hay acopios para hoy.</p>'}
+          ${acopio ? '<p class="small">Calle 1 de Calle 2 a Calle 3, o Calle 1 y Calle 2</p>' : ''}</div>
+        ${filas.length ? tabla(columnas,filas.map(fila => filaRecorrido(fila,acopio,acciones)).join(''),'editable') : '<p class="empty">Todavía no hay acopios para hoy.</p>'}
       </section>`;
     }
 
@@ -1018,25 +1052,34 @@
       return opcionesUnicas([...vista.conceptos.map(fila => fila.concepto),...MOVIMIENTOS]);
     }
 
+    function llevaRetiro(fila) {
+      return Boolean(fila.tarea || (normalizar(fila.concepto) && !MOVIMIENTOS.some(item => normalizar(item) === normalizar(fila.concepto))));
+    }
+
+    function celdaRetiro(fila) {
+      const opciones = llevaRetiro(fila) ? [['si','Retiró'],['tenia','Ya tenía']].map(([valor,texto]) =>
+        boton(texto,'retiro',`data-valor="${valor}" aria-pressed="${fila.retiro === valor}"`)).join('') : '—';
+      return `<div class="actions">${opciones}${fila.extra ? boton('Borrar','borrar-bolsa','','sec sm danger') : ''}</div>`;
+    }
+
     function filaBolsa(fila) {
-      return `<tr data-id="${esc(fila.id)}" class="${fila.turno && !fila.transportista ? 'falta-persona' : ''}">
+      return `<tr data-id="${esc(fila.id)}" class="${(fila.tarea || (!fila.extra && fila.turno)) && !fila.transportista ? 'falta-persona' : ''}">
         <td>${esc(fechaCorta(fila.fecha))}</td>
-        <td>${selector('concepto',fila.concepto,conceptosBolsas(),'Concepto',null)}</td>
+        <td>${fila.tarea ? esc(fila.concepto) : selector('concepto',fila.concepto,conceptosBolsas(),'Concepto','Elegí un concepto')}</td>
         <td>${campo('cantidad',fila.cantidad,'Cantidad','type="number" min="0" step="1"')}</td>
-        <td>${selector('turno',fila.turno,TURNOS,'Turno','Sin turno')}</td>
+        <td>${fila.tarea ? esc(fila.turno) : selector('turno',fila.turno,TURNOS,'Turno','Sin turno')}</td>
         <td>${selectorPersona(fila.transportista)}</td>
-        <td>${campo('observaciones',fila.observaciones,'Observaciones')}
-        <div class="actions">${boton(NO_RETIRA,'no-retira')}${boton(FERIADO,'feriado')}</div></td>
+        <td data-retiro>${celdaRetiro(fila)}</td>
       </tr>`;
     }
 
     function renderBolsas() {
       const conceptos = opcionesUnicas([...conceptosBolsas(),...vista.registro.map(fila => fila.concepto)]).sort(alpha);
       return `<div class="kpi"><div class="kpi-t">STOCK ACTUAL COM</div><strong class="kpi-n" id="stock">${textoStock(calcularStock(vista.registro))}</strong></div>
-        <p class="notice">Cuando un transportista no pase a retirar bolsas porque ya tiene, anotar en observaciones NO RETIRA BOLSAS, YA TENIA</p>
         <section class="card stack">
           <div><h2 class="sec-t">Movimientos de hoy</h2>${boton('+ Agregar movimiento','agregar-bolsa','','')}</div>
-          ${vista.filas.length ? tabla(['Fecha','Concepto','Cantidad','Turno','Transportista','Observaciones'],vista.filas.map(filaBolsa).join(''),'editable') : '<p class="empty">No hay movimientos para hoy.</p>'}
+          ${vista.jornada ? '' : vacio('Las bolsas del día se generan al crear la jornada.',boton('Crear jornada','crear-jornada','',''))}
+          ${vista.filas.length ? tabla(['Fecha','Concepto','Cantidad','Turno','Transportista','Retiro'],vista.filas.map(filaBolsa).join(''),'editable') : !vista.jornada ? '' : '<p class="empty">No hay movimientos para hoy.</p>'}
         </section>
         <section class="card"><details id="historial"${historial.abierto ? ' open' : ''}><summary>Historial</summary>
           <div class="stack"><div class="bar" id="filtros-historial">
@@ -1056,7 +1099,7 @@
       const total = Math.ceil(filas.length / 100);
       historial.pagina = Math.min(historial.pagina,total - 1);
       const mostrar = filas.slice(historial.pagina * 100,(historial.pagina + 1) * 100);
-      return tabla(['Fecha','Concepto','Cantidad','Turno','Transportista','Observaciones'],mostrar.map(fila =>
+      return tabla(['Fecha','Concepto','Cantidad','Turno','Transportista','Retiro'],mostrar.map(fila =>
           `<tr data-historial="${esc(fila.id)}">${celdasHistorial(fila)}</tr>`).join('')) +
         `<div class="bar pagination">${boton('Anterior','historial-anterior',historial.pagina === 0 ? 'disabled' : '')}
           <span class="small">Página ${historial.pagina + 1} de ${total} · ${filas.length} movimientos</span>
@@ -1064,7 +1107,9 @@
     }
 
     function celdasHistorial(fila) {
-      return [fechaCorta(fila.fecha),fila.concepto,fila.cantidad,fila.turno,fila.transportista,fila.observaciones]
+      const retiro = 'retiro' in fila ? ({ si:'Retiró', tenia:'Ya tenía' }[fila.retiro] || '') :
+        normalizar(fila.observaciones) === normalizar(NO_RETIRA) ? 'Ya tenía' : fila.observaciones;
+      return [fechaCorta(fila.fecha),fila.concepto,fila.cantidad,fila.turno,fila.transportista,retiro]
         .map(valor => '<td>' + esc(valor) + '</td>').join('');
     }
 
@@ -1395,6 +1440,12 @@
       render();
     }
 
+    function avisarCampo(campo,texto) {
+      campo.setCustomValidity(texto);
+      campo.reportValidity();
+      campo.setCustomValidity('');
+    }
+
     async function abrirFerias() {
       const dia = fecha;
       const opciones = await Datos.leerFeriasDisponibles(dia);
@@ -1407,7 +1458,38 @@
         ${boton('Generar ferias','generar-ferias','disabled','')}</div></div>` :
         '<p class="empty">No hay más ferias en el formato para hoy.</p>';
       dialogoActivo = { dia };
-      abrirDialogo('Elegir ferias del día',html);
+      abrirDialogo('Elegir ferias del día',html + `<details><summary>Agregar feria manual</summary>
+        <form class="stack" id="feria-manual">
+          <label>Dirección${campo('direccion','','Dirección','required')}</label>
+          <p class="error" data-aviso-direccion hidden>${esc(AVISO_DIRECCION)}</p>
+          ${[['municipio','Municipio'],['circuito','Circuito'],['inicio','Link de inicio'],['fin','Link de fin']].map(([nombre,titulo]) =>
+            `<label>${esc(titulo)}${campo(nombre,'',titulo)}</label>`).join('')}
+          <button class="btn" type="submit">Agregar</button>
+        </form></details>`);
+      const formulario = $('feria-manual');
+      formulario.fila = {};
+      formulario.onsubmit = async evento => {
+        evento.preventDefault();
+        const entrada = formulario.querySelector('[data-campo="direccion"]');
+        if (entrada.value !== formulario.fila.direccion) {
+          await actualizarDireccion(formulario,formulario.fila);
+          if (!formulario.isConnected || entrada.value !== formulario.fila.direccion) return;
+        }
+        const valores = {};
+        for (const campo of formulario.querySelectorAll('[data-campo]')) {
+          const nombre = campo.dataset.campo;
+          valores[nombre] = campo.value.trim();
+          if (nombre === 'direccion' && !valores[nombre]) return avisarCampo(campo,'Ingresá una dirección.');
+          if (['inicio','fin'].includes(nombre) && valores[nombre] && !esHttps(valores[nombre])) return avisarCampo(campo,'Usá un enlace https://.');
+        }
+        cerrarDialogo();
+        ejecutar(async () => {
+          await Datos.guardarFila('ferias',dia,null,{ ...valores, manual:true, estado:SIN_ASIGNAR,
+            transportista:'', hora_inicio:'', hora_fin:'' });
+          await cargarVista();
+          mensajeGuardado('Guardado ' + horaActual());
+        });
+      };
       if (opciones.length) contarFerias();
     }
 
@@ -1499,7 +1581,7 @@
           .filter(estado => !ESTADOS_FINALES.includes(estado)).length,
         ferias:(leidos.ferias || []).filter(fila => colorRecorrido(fila) !== 'terminada').length,
         acopios:(leidos.acopios || []).filter(fila => colorRecorrido(fila) !== 'terminada').length,
-        bolsas:(leidos.bolsas || []).filter(fila => fila.turno && !fila.transportista).length
+        bolsas:(leidos.bolsas || []).filter(fila => 'retiro' in fila ? llevaRetiro(fila) && !fila.retiro : fila.turno && !fila.transportista).length
       };
       for (const id of CON_CUENTA) {
         const marca = $('cats').querySelector(`[data-cuenta="${id}"]`);
@@ -1518,7 +1600,7 @@
       const hoy = await Datos.fechaOperativa(diaCalendario);
       if (version !== secuencia) return;
       if (otraPestana !== pestana || hoy !== fecha) $('panel').replaceChildren();
-      if (hoy !== fecha) { indicadorJornada = 'total'; erroresCierre.clear(); }
+      if (hoy !== fecha) { indicadorJornada.clear(); erroresCierre.clear(); }
       pestana = otraPestana;
       fecha = hoy;
       for (const boton of $('cats').querySelectorAll('button')) {
@@ -1570,8 +1652,7 @@
       if (cambiados.length) {
         cambiados.forEach(campo => actualizarEstado(tr,fila[campo],campo));
         $('indicadores').innerHTML = kpisJornada(vista);
-        const [,estados] = INDICADORES_JORNADA[indicadorJornada];
-        if (estados && !estadosTarea(bloque,fila).some(estado => estados.includes(estado))) {
+        if (!coincideIndicador(bloque,fila)) {
           const tieneFoco = filasMismaTarea(tr).some(fila => fila.contains(document.activeElement));
           actualizarTablaJornada();
           if (tieneFoco) $('indicadores').querySelector('[aria-pressed="true"]').focus();
@@ -1601,9 +1682,10 @@
       // Las filas diarias y el historial comparten referencias en el adaptador local.
       Object.assign(vista.registro.find(mov => mov.id === fila.id),cambios);
       persistirFila('bolsas_registro',fila,cambios,inmediato);
-      tr.classList.toggle('falta-persona',Boolean(fila.turno && !fila.transportista));
+      tr.classList.toggle('falta-persona',Boolean((fila.tarea || (!fila.extra && fila.turno)) && !fila.transportista));
+      if ('concepto' in cambios || 'retiro' in cambios) tr.querySelector('[data-retiro]').innerHTML = celdaRetiro(fila);
       programarCuentas();
-      if (['concepto','cantidad','observaciones'].some(campo => Object.hasOwn(cambios,campo))) {
+      if (['concepto','cantidad','retiro'].some(campo => Object.hasOwn(cambios,campo))) {
         $('stock').textContent = textoStock(calcularStock(vista.registro));
       }
       if (!$('historial').open) return;
@@ -1616,21 +1698,48 @@
       }
     }
 
-    function actualizarDireccion(tr,fila) {
-      const calculados = separarDireccion(fila.direccion || '');
-      tr.querySelector('[data-aviso-direccion]').hidden = !fila.direccion || Boolean(calculados);
-      if (!calculados) return {};
-      const cambios = {};
-      for (const nombre of ['inicio','fin']) {
-        if (!fila[nombre] && calculados[nombre]) {
-          cambios[nombre] = calculados[nombre];
-          tr.querySelector(`[data-campo="${nombre}"]`).value = cambios[nombre];
-          tr.querySelector(`[data-mapa="${nombre}"]`).innerHTML = linkMapa(cambios[nombre],'Abrir en Maps');
-        }
+    async function completarDireccion(direccion) {
+      try {
+        const datos = await Esquinas.ubicar(direccion);
+        if (datos) return datos;
+      } catch { /* Usar la búsqueda de Maps. */ }
+      return separarDireccion(direccion);
+    }
+
+    function valoresAutomaticos(fila,datos) {
+      const auto = { ...fila.auto };
+      const cambios = { auto };
+      for (const nombre of ['inicio','fin','municipio','circuito']) {
+        if (fila[nombre] && fila[nombre] !== auto[nombre]) continue;
+        auto[nombre] = datos?.[nombre] || '';
+        cambios[nombre] = auto[nombre];
       }
       return cambios;
     }
 
+    async function actualizarDireccion(contenedor,fila) {
+      const entrada = contenedor.querySelector('[data-campo="direccion"]');
+      const direccion = entrada.value;
+      const solicitud = Symbol();
+      entrada.solicitud = solicitud;
+      const datos = direccion.trim() ? await completarDireccion(direccion) : null;
+      if (!contenedor.isConnected || entrada.solicitud !== solicitud || entrada.value !== direccion) return;
+      const manual = contenedor.id === 'feria-manual';
+      if (!manual && (pestana !== 'acopios' || !vista.includes(fila) || fila.direccion !== direccion)) return;
+      contenedor.querySelector('[data-aviso-direccion]').hidden = !direccion.trim() || Boolean(datos);
+      const campos = [...contenedor.querySelectorAll('input[data-campo]')];
+      const actuales = Object.fromEntries(campos.map(campo => [campo.dataset.campo,campo.value]));
+      const cambios = valoresAutomaticos({ ...actuales,auto:fila.auto },datos);
+      for (const campo of campos) {
+        const nombre = campo.dataset.campo;
+        if (!Object.hasOwn(cambios,nombre)) continue;
+        campo.value = cambios[nombre];
+        const mapa = contenedor.querySelector(`[data-mapa="${nombre}"]`);
+        if (mapa) mapa.innerHTML = linkMapa(campo.value,'Abrir en Maps');
+      }
+      if (manual) Object.assign(fila,{ direccion,auto:cambios.auto });
+      else persistirFila('acopios',fila,{ ...cambios,reconocida:Boolean(datos) },true);
+    }
 
     function editarOperativa(evento) {
       const entrada = evento.target;
@@ -1693,15 +1802,16 @@
       }
       if (pestana === 'bolsas') {
         if (nombre === 'concepto') {
-          cambios.cantidad = cantidadConcepto(valor);
+          cambios.cantidad = valor ? cantidadConcepto(valor) : '';
+          if (!llevaRetiro({ ...fila,concepto:valor })) cambios.retiro = '';
           tr.querySelector('[data-campo="cantidad"]').value = cambios.cantidad;
         }
         cambioBolsa(tr,fila,cambios,final);
         return;
       }
       if (pestana === 'acopios' && nombre === 'direccion') {
-        if (final) Object.assign(cambios,actualizarDireccion(tr,{ ...fila,...cambios }));
-        else tr.querySelector('[data-aviso-direccion]').hidden = !valor || Boolean(separarDireccion(valor));
+        tr.querySelector('[data-aviso-direccion]').hidden = true;
+        if (final) actualizarDireccion(tr,fila);
       }
       persistirFila(pestana === 'respaldo' ? 'respaldo_dia' : pestana,fila,cambios,final);
       if (pestana === 'ferias' || pestana === 'acopios') { tr.className = colorRecorrido(fila); programarCuentas(); }
@@ -1769,9 +1879,10 @@
     const acciones = {
       'filtrar-jornada':control => {
         const id = control.dataset.indicador;
-        indicadorJornada = indicadorJornada === id ? 'total' : id;
+        if (indicadorJornada.has(id)) indicadorJornada.delete(id);
+        else indicadorJornada.add(id);
         for (const indicador of $('indicadores').querySelectorAll('[data-indicador]')) {
-          indicador.setAttribute('aria-pressed',String(indicador.dataset.indicador === indicadorJornada));
+          indicador.setAttribute('aria-pressed',String(indicadorJornada.has(indicador.dataset.indicador)));
         }
         actualizarTablaJornada();
       },
@@ -1822,6 +1933,13 @@
         [...$('panel').querySelectorAll('tr[data-id]')].find(tr => tr.dataset.id === fila.id)?.querySelector('[data-campo="direccion"]').focus();
         mensajeGuardado('Guardado ' + horaActual());
       }),
+      'borrar-feria':(_,{ fila }) => {
+        if (!fila.manual || !confirm('¿Borrar esta feria manual?')) return;
+        return ejecutar(async () => {
+          await Datos.borrarFila('ferias',fecha,fila.id);
+          await cargarVista();
+        });
+      },
       'borrar-acopio':(_,{ fila }) => {
         if (!confirm('¿Borrar esta fila de acopio?')) return;
         return ejecutar(async () => {
@@ -1830,10 +1948,25 @@
           mensajeGuardado('Guardado ' + horaActual());
         });
       },
-      'agregar-bolsa':() => abrirDialogo('Agregar movimiento',`<div class="dialog-list">${MOVIMIENTOS.map(concepto =>
-        boton(concepto,'movimiento',`data-valor="${esc(concepto)}"`)).join('')}</div>`),
-      'no-retira':(_,{ tr,fila }) => observacionRapida(tr,fila,NO_RETIRA),
-      feriado:(_,{ tr,fila }) => observacionRapida(tr,fila,FERIADO),
+      'agregar-bolsa':() => ejecutar(async () => {
+        const fila = await Datos.guardarFila('bolsas_registro',fecha,null,{
+          fecha, extra:true, concepto:'', cantidad:'', turno:'', transportista:'', retiro:''
+        });
+        await cargarVista();
+        [...$('panel').querySelectorAll('tr[data-id]')].find(tr => tr.dataset.id === fila.id)?.querySelector('[data-campo="concepto"]').focus();
+      }),
+      retiro:(control,{ tr,fila }) => {
+        const valor = control.dataset.valor;
+        cambioBolsa(tr,fila,{ retiro:fila.retiro === valor ? '' : valor },true);
+      },
+      'borrar-bolsa':(_,{ fila }) => {
+        if (!fila.extra) return;
+        if ((fila.concepto || fila.cantidad !== '' || fila.turno || fila.transportista || fila.retiro) && !confirm('¿Borrar este movimiento?')) return;
+        return ejecutar(async () => {
+          await Datos.borrarFila('bolsas_registro',fecha,fila.id);
+          await cargarVista();
+        });
+      },
       'historial-anterior':() => paginaHistorial(-1),
       'historial-siguiente':() => paginaHistorial(1),
       'actualizar-asistencia':() => {
@@ -1898,11 +2031,6 @@
         });
       }
     };
-
-    function observacionRapida(tr,fila,observaciones) {
-      tr.querySelector('[data-campo="observaciones"]').value = observaciones;
-      cambioBolsa(tr,fila,{ observaciones },true);
-    }
 
     function paginaHistorial(paso) {
       historial.pagina += paso;
@@ -1972,6 +2100,10 @@
     $('dialogo').addEventListener('cancel',() => { dialogoActivo = null; });
     $('dialogo-contenido').addEventListener('change',evento => {
       if (evento.target.matches('[data-feria]')) contarFerias();
+      if (evento.target.matches('#feria-manual [data-campo="direccion"]')) {
+        const formulario = evento.target.form;
+        actualizarDireccion(formulario,formulario.fila);
+      }
     });
     $('dialogo-contenido').addEventListener('click',evento => {
       const control = evento.target.closest('[data-accion]');
@@ -1999,17 +2131,6 @@
         cerrarDialogo();
         ejecutar(async () => {
           await Datos.agregarFerias(dia,ids);
-          await cargarVista();
-          mensajeGuardado('Guardado ' + horaActual());
-        });
-      }
-      if (accion === 'movimiento') {
-        const concepto = control.dataset.valor;
-        const cantidad = cantidadConcepto(concepto);
-        const dia = fecha;
-        cerrarDialogo();
-        ejecutar(async () => {
-          await Datos.guardarFila('bolsas_registro',dia,null,{ fecha:dia, concepto, cantidad, turno:'', transportista:'', observaciones:'' });
           await cargarVista();
           mensajeGuardado('Guardado ' + horaActual());
         });
@@ -2187,6 +2308,7 @@
       return { cerrar };
     })();
 
+    Promise.resolve().then(() => Esquinas.cargar()).catch(() => {});
     iniciar();
   </script>
 </body>
