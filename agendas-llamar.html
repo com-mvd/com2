@@ -144,6 +144,7 @@
 .bt-cerrar{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:9px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .bt-cerrar:hover:not(:disabled){border-color:var(--verde);color:var(--verde)}
 .bt-cerrar:disabled{opacity:.5;cursor:default}
+.bt-cerrar.borrar:hover:not(:disabled){border-color:var(--rojo);color:var(--rojo)}
 .resuelta{color:var(--text2)}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ancho{grid-column:1/-1}
 .dlg{max-height:90dvh;overflow:auto}.dlg textarea{min-height:58px}
@@ -274,6 +275,7 @@ const COLORES = Object.fromEntries([...ESTADOS,...GESTIONES.slice(1)].map((v,i)=
 const CAMPOS = ['fecha','numero','direccion','motivo'];
 let yo, esSup, puedeBorrar, filas=[], operadores=[], limite=200, editando=null, historial=false;
 let guardados = new Map(), pendientePintar=false;
+const borradores = new Map(), faltaCierre = new Set();   // resolución escrita y sin guardar; agendas que se quisieron cerrar incompletas
 const nombres = () => unicos([...operadores,...filas.map(r=>r.operador)]);
 const chip = v => {
   const c=COLORES[v];return c?colorChip(v,...c):esc(v || '—');
@@ -285,7 +287,7 @@ function filtradas(){
     .sort(historial?(a,b)=>(b.modificado||b.creado).localeCompare(a.modificado||a.creado)||a.id.localeCompare(b.id):(a,b)=>b.fecha.localeCompare(a.fecha)||b.creado.localeCompare(a.creado)||a.id.localeCompare(b.id));
 }
 function columnas(){return historial
-  ?[['Fecha',96],['Número',120],['Dirección',220],['Motivo',null],['Resolución',null],['Cerrada por',180]]
+  ?[['Fecha',96],['Número',120],['Dirección',220],['Motivo',null],['Resolución',null],['Cerrada por',180],...(puedeBorrar?[['',90]]:[])]
   :[['Fecha',96],['Número',120],['Dirección',220],['Motivo',null],['Resolución',null],['Fecha llamada',146],['',90]]}
 function controles(){
   const n=deLista().filter(r=>(r.estado==='RESUELTA')===historial).length;
@@ -303,15 +305,23 @@ function render(){
     const tr=document.createElement('tr');tr.className=historial?'resuelta':'';tr.dataset.id=r.id;
     const base=`<td>${esc(fechaTexto(r.fecha))}</td><td class="num">${esc(r.numero)}</td><td>${esc(r.direccion)}</td><td>${esc(r.motivo)}</td>`;
     if(historial){
-      tr.innerHTML=base+`<td>${esc(r.comentarios)}</td><td>${esc(r.operador)}</td>`;
+      tr.innerHTML=base+`<td>${esc(r.comentarios)}</td><td>${esc(r.operador)}</td>`+(puedeBorrar?'<td><button type="button" class="bt-cerrar borrar">Borrar</button></td>':'');
+      if(puedeBorrar)tr.querySelector('.borrar').onclick=()=>borrar(r.id);
     }else{
-      tr.innerHTML=base+`<td><textarea class="in" maxlength="2000" aria-label="Resolución">${esc(r.comentarios)}</textarea></td><td></td><td><button type="button" class="bt-cerrar">Cerrar</button></td>`;
-      const c=tr.cells, cambiar=(k,v)=>guardar(r.id,{[k]:v});
-      c[5].append(fxFecha(r.fecha_llamada||'',v=>cambiar('fecha_llamada',v||null),{max:hoy(),opcional:true}));
-      c[4].firstChild.onblur=e=>{if(e.target.value!==r.comentarios)cambiar('comentarios',e.target.value);else if(pendientePintar)render()};
+      tr.innerHTML=base+`<td><textarea class="in" maxlength="2000" aria-label="Resolución">${esc(borradores.get(r.id)??r.comentarios)}</textarea></td><td></td><td><button type="button" class="bt-cerrar">Cerrar</button></td>`;
+      const c=tr.cells, cambiar=(k,v)=>guardar(r.id,{[k]:v}), res=c[4].firstChild;
+      const fecha=fxFecha(r.fecha_llamada||'',v=>cambiar('fecha_llamada',v||null),{max:hoy(),opcional:true});c[5].append(fecha);
+      const marcar=()=>{const m=faltaCierre.has(r.id);res.setAttribute('aria-invalid',String(m&&!res.value.trim()));fecha.setAttribute('aria-invalid',String(m&&!r.fecha_llamada))};marcar();
+      res.oninput=()=>{borradores.set(r.id,res.value);marcar()};
+      // La resolución se guarda al salir de la fila: si se guardara al pasar a la fecha o a Cerrar, ese clic se perdería.
+      tr.addEventListener('focusout',e=>{
+        if(tr.contains(e.relatedTarget))return;
+        if(borradores.has(r.id))cambiar('comentarios',borradores.get(r.id));else if(pendientePintar)setTimeout(render,0);
+      });
       c[6].firstChild.onclick=async()=>{
-        const res=c[4].firstChild.value;
-        if(await preguntar('¿Cerrar esta agenda? Pasa al historial.','Cerrar'))guardar(r.id,{estado:'RESUELTA',comentarios:res,operador:yo.nombre});
+        const texto=res.value.trim(),faltan=[...(texto?[]:['Resolución']),...(r.fecha_llamada?[]:['Fecha llamada'])];
+        if(faltan.length){faltaCierre.add(r.id);marcar();toast('Para cerrar falta completar: '+faltan.join(' y ')+'.',true);(texto?fecha:res).focus();return}
+        if(await preguntar('¿Cerrar esta agenda? Pasa al historial.','Cerrar'))guardar(r.id,{estado:'RESUELTA',comentarios:texto,operador:yo.nombre});
       };
     }
     if(guardados.has(r.id))tr.querySelectorAll('button,textarea').forEach(b=>b.disabled=true);
@@ -326,21 +336,29 @@ function poner(r){
   else if((r.modificado||r.creado)>=(filas[i].modificado||filas[i].creado))filas[i]=r;
 }
 async function guardar(id,cambios){
-  if(guardados.has(id))return false;
+  if(!id&&guardados.has(id))return false;
+  while(guardados.has(id))await guardados.get(id);   // espera el guardado anterior de la misma agenda
   const r=filas.find(x=>x.id===id);
   if(id&&!r)return false;
-  guardados.set(id,true);
+  let fin;guardados.set(id,new Promise(ok=>fin=ok));
   const fila=id&&$('filas').querySelector('tr[data-id="'+CSS.escape(id)+'"]');
   fila?.querySelectorAll('button,textarea').forEach(b=>b.disabled=true);
   try{
-    const d={...cambios};
+    const d={...cambios},listo=()=>{if('comentarios' in cambios&&(cambios.estado||borradores.get(id)===cambios.comentarios))borradores.delete(id)};
     if(r)for(const k of Object.keys(d))if(d[k]===r[k])delete d[k];
-    if(!Object.keys(d).length)return true;
+    if(!Object.keys(d).length){listo();return true}
     const t=COM2.sb.from('agendas_llamar');
     const {data,error}=await (id?t.update(d).eq('id',id):t.insert(d)).select().single();
-    if(error)throw error;const antes=r?.estado;poner(data);if(data.estado==='RESUELTA'&&antes!=='RESUELTA')toast('Agenda cerrada: pasó al historial');return true;
+    if(error)throw error;const antes=r?.estado;listo();poner(data);if(data.estado==='RESUELTA'&&antes!=='RESUELTA')toast('Agenda cerrada: pasó al historial');return true;
   }catch(e){toast('No se pudo guardar: '+e.message,true);if(id){const q=await COM2.sb.from('agendas_llamar').select('*').eq('id',id).maybeSingle();if(!q.error){if(q.data)poner(q.data);else filas=filas.filter(x=>x.id!==id)}}return false}
-  finally{guardados.delete(id);render()}
+  finally{guardados.delete(id);fin();render()}
+}
+// Solo admin, y solo desde el historial (la base lo controla: sql/71)
+async function borrar(id){
+  if(!await preguntar('¿Borrar esta agenda del historial? No se puede deshacer.','Borrar',true))return;
+  const {data,error}=await COM2.sb.from('agendas_llamar').delete().eq('id',id).eq('estado','RESUELTA').select('id');
+  if(error||!data.length)return toast('No se pudo borrar'+(error?': '+error.message:'.'),true);
+  filas=filas.filter(x=>x.id!==id);render();toast('Agenda borrada del historial');
 }
 function abrir(){
   const d={fecha:hoy()};
@@ -376,5 +394,5 @@ async function iniciar(){
     COM2.sb.channel('agendas-llamar').on('postgres_changes',{event:'*',schema:'public',table:'agendas_llamar'},p=>{if(p.eventType==='DELETE')filas=filas.filter(r=>r.id!==p.old.id);else poner(p.new);render()}).subscribe();
   }catch(e){COM2.carga.error('No se pudo leer la información. '+e.message,iniciar)}
 }
-COM2.acceso({roles:[...COM2.ROLES_SUPERVISION,'operador']}).then(p=>{if(p){yo=p;esSup=yo.rol!=='operador';puedeBorrar=['sup_gral','admin'].includes(yo.rol);iniciar()}});
+COM2.acceso({roles:[...COM2.ROLES_SUPERVISION,'operador']}).then(p=>{if(p){yo=p;esSup=yo.rol!=='operador';puedeBorrar=yo.rol==='admin';iniciar()}});
 </script></body></html>
