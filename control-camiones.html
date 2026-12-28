@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>COM 2</title>
+  <link rel="icon" href="assets/logo-ciemsa.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+  <link rel="stylesheet" href="assets/barra.css?v=202611171930">
+  <link rel="stylesheet" href="assets/carga.css">
+  <style>
+    :root{
+      --bg:#F7F6F3; --card:#FFFFFF; --border:#E6E2DA;
+      --text:#1A1714; --text2:#5F5A54; --text3:#9A948C;
+      --azul:#1b3f74; --rojo:#c0392b; --verde:#1baf7a; --ambar:#b7791f;
+      --shadow:0 4px 20px rgba(26,23,20,.05),0 1px 3px rgba(26,23,20,.05);
+      --r:16px;
+      --com2-ancho:1440px; --com2-margen:clamp(16px,2.5vw,32px);
+      --com2-borde:calc(max(0px,(100% - var(--com2-ancho)) / 2) + var(--com2-margen));
+    }
+    :root[data-theme="dark"]{
+      --bg:#1e2126; --card:#272b31; --border:#3b4048;
+      --text:#ECEAE6; --text2:#B3ADA5; --text3:#857F77;
+      --azul:#7fa2dc; --rojo:#ff8b7e; --verde:#4fd1a0; --ambar:#e3b25a;
+      --shadow:0 4px 20px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3);
+      color-scheme:dark;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    [hidden]{display:none!important}
+    html{scrollbar-width:none;background:var(--bg)}
+    html::-webkit-scrollbar{display:none}
+    body{font-family:'DM Sans',system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;min-height:100vh}
+    button,input,select,textarea{font:inherit;color:inherit}
+    .num{font-variant-numeric:tabular-nums}
+    /* Barra azul (62 px) */
+    .barra{position:sticky;top:0;z-index:1200;background:linear-gradient(135deg,#162a4d 0%,#193563 55%,#1b3f74 100%);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.3);padding-top:env(safe-area-inset-top)}
+    .barra > .com2-marca{position:absolute;left:var(--com2-borde);top:env(safe-area-inset-top);height:62px;display:flex;align-items:center;z-index:2;font-family:'Segoe UI',Arial,sans-serif;font-size:30px;font-weight:600;letter-spacing:-.01em;line-height:normal;color:#fff;text-decoration:none;white-space:nowrap}
+    .barra > .barra-in{height:62px;padding:0 max(calc(var(--com2-borde) + 108px),var(--com2-lado,140px));display:flex;align-items:center;justify-content:center;position:relative}
+    .barra .titulo{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0}
+    .barra .titulo .ico{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:28px;height:28px;font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;font-size:23px;line-height:28px}
+    .barra .titulo h1{font-family:'Segoe UI',Arial,sans-serif;font-size:clamp(18px,2.4vw,24px);font-weight:700;letter-spacing:-.01em;line-height:1.3;color:#fff;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+    .com2-der{position:absolute;right:var(--com2-borde);top:env(safe-area-inset-top);height:62px;display:flex;align-items:center;gap:10px;z-index:2}
+    .com2-der .nombre{font-size:12.5px;font-weight:600;line-height:normal;color:#fff;white-space:nowrap}
+    .com2-der .n-corto{display:none}
+    .tema-btn{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;border-radius:8px;cursor:pointer;padding:0}
+    .tema-btn:hover{background:rgba(255,255,255,.16)}
+    .tema-btn svg{width:16px;height:16px}
+    @media (max-width:720px){
+      .barra > .com2-marca{font-size:22px}
+      .barra > .barra-in{padding:0 var(--com2-lado,84px) 0 calc(var(--com2-borde) + 74px)}
+      .barra .titulo .ico{display:none}
+      .barra .titulo h1{font-size:16px}
+      .com2-der .n-largo{display:none}.com2-der .n-corto{display:inline}
+    }
+    /* Pantalla de carga */
+    .com2-carga{position:fixed;left:0;right:0;bottom:0;top:calc(62px + env(safe-area-inset-top));z-index:1150;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 16px 62px;text-align:center;background:var(--bg)}
+    .com2-rueda{width:38px;height:38px;border:3px solid #dbe3ed;border-top-color:#2563eb;border-radius:50%;animation:com2-girar .8s linear infinite;flex:none}
+    @keyframes com2-girar{to{transform:rotate(360deg)}}
+    .com2-carga-t{color:#64748b;font-size:14px;font-weight:600;line-height:1.4;max-width:460px}
+    .com2-carga-t.error{color:#c0392b}
+    .com2-carga button{border:0;border-radius:11px;padding:11px 22px;font-size:15px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(135deg,#0f172a 0%,#16213e 55%,#1b3f74 100%)}
+    [data-theme="dark"] .com2-rueda{border-color:#3b4048;border-top-color:#7fa2dc}
+    [data-theme="dark"] .com2-carga-t{color:#B3ADA5}
+    [data-theme="dark"] .com2-carga-t.error{color:#ff8b7e}
+    /* Contenido y componentes comunes */
+    .wrap{max-width:var(--com2-ancho);margin:0 auto;padding:14px var(--com2-margen) 40px;display:flex;flex-direction:column;gap:14px}
+    @media (max-width:720px){.wrap{padding-bottom:32px}}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+    .sec-t{font-size:15px;font-weight:700;letter-spacing:-.2px;margin-bottom:12px}
+    .btn{border:0;border-radius:11px;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(135deg,#0f172a 0%,#16213e 55%,#1b3f74 100%);white-space:nowrap}
+    .btn:disabled{opacity:.55;cursor:default}
+    .btn.sec{background:var(--card);color:var(--text);border:1px solid var(--border)}
+    .in,.sel{width:100%;font-size:15px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--card);outline:none}
+    .in:focus,.sel:focus{border-color:var(--azul);box-shadow:0 0 0 3px rgba(27,63,116,.12)}
+    [data-theme="dark"] .in,[data-theme="dark"] .sel{background:#2e3238}
+    .error{color:var(--rojo);font-size:14px;font-weight:600}
+    .okmsg{color:var(--verde);font-size:14px;font-weight:600}
+    .cats{position:sticky;top:76px;z-index:1100;display:flex;gap:6px;padding:6px;border-radius:14px;background:linear-gradient(135deg,#162a4d 0%,#193563 55%,#1b3f74 100%);box-shadow:0 4px 12px rgba(15,23,42,.25);overflow-x:auto;scrollbar-width:none}
+    .cats button{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:#c7d5ea;font-size:13.5px;font-weight:600;padding:9px 16px;border-radius:10px;white-space:nowrap;cursor:pointer}
+    .cats button:hover{background:rgba(255,255,255,.08);color:#fff}
+    .cats button.on{background:#fff;color:#0f172a;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+    .cats svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .tabla-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+    .tabla{width:100%;border-collapse:collapse;font-size:13px}
+    .tabla th{font-size:10.5px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:.06em;text-align:left;padding:.55rem .7rem;background:var(--bg);border:1px solid var(--border);white-space:nowrap}
+    .tabla td{padding:.5rem .7rem;border:1px solid var(--border);color:var(--text2)}
+    .tabla tr>:first-child{border-left:0}.tabla tr>:last-child{border-right:0}
+    .tabla thead th{border-top:0}.tabla tbody tr:last-child td{border-bottom:0}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+    .kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px}
+    .kpi-t{font-size:10.5px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+    .kpi-n{font-size:28px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+    .est{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:var(--bg-c);color:var(--c)}
+    .est::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+    .est.pend{--c:#eb6834;--bg-c:#FCE9DF}.est.atr{--c:#d03b3b;--bg-c:#F9E1E0}
+    .est.asig{--c:#2a78d6;--bg-c:#E1ECFA}.est.hecho{--c:#1baf7a;--bg-c:#DDF3EA}
+    [data-theme="dark"] .est.pend{--bg-c:#3d2418}[data-theme="dark"] .est.atr{--bg-c:#3d1f1f}
+    [data-theme="dark"] .est.asig{--bg-c:#1a2b42}[data-theme="dark"] .est.hecho{--bg-c:#173a2d}
+  </style>
+
+  <!-- Estilos propios de esta página: solo con las variables de arriba -->
+  <style>
+    :root{--tenue:var(--text3)} :root[data-theme="dark"]{--tenue:#a39d95}
+    .card{min-width:0}
+    .verde{--c:var(--verde)} .ambar{--c:var(--ambar)} .rojo{--c:var(--rojo)} .gris{--c:var(--text2)}
+    .naranja{--c:#d9622b} [data-theme="dark"] .naranja{--c:#ff9d6b}
+    .buscando{opacity:.45;transition:opacity .15s}
+    /* Fecha */
+    .fecha{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:12px 16px}
+    .pasos{display:flex;align-items:center;gap:14px}
+    .selector{display:flex;border:1px solid var(--border);border-radius:11px;overflow:hidden}
+    .selector:focus-within{border-color:var(--azul)}
+    .selector button{display:grid;place-items:center;width:40px;height:40px;border:0;background:var(--bg);color:var(--text);cursor:pointer}
+    .selector button:hover:not(:disabled){color:var(--azul)}
+    .selector button:disabled{color:var(--border);cursor:default}
+    .selector svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .selector .in{width:150px;height:40px;padding:0 12px;border:0;border-left:1px solid var(--border);border-right:1px solid var(--border);border-radius:0;font-weight:600}
+    .selector .in:focus{box-shadow:none}
+    #semana{font-size:18px;font-weight:700;letter-spacing:-.2px}
+    .actualizacion{display:grid;grid-template-columns:auto auto;gap:3px 12px;font-size:12.5px;line-height:1.35;color:var(--text2)}
+    .actualizacion b{font-weight:600;color:var(--text)}
+    .fallas{flex-basis:100%;font-size:12.5px;font-weight:600;color:var(--rojo)}
+    .fallas:empty{display:none}
+    /* Indicadores: el rótulo arriba y el número siempre a la misma altura */
+    .kpis{grid-template-columns:repeat(6,1fr)}
+    .kpi{display:flex;flex-direction:column;justify-content:space-between;gap:6px;border-top:3px solid var(--c)}
+    .kpi-t{line-height:1.35;color:var(--text2)}
+    .kpi-n{margin:0;line-height:1.1;color:var(--c)}
+    @media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}}
+    /* Tablas */
+    .est{--bg-c:color-mix(in srgb,var(--c) 14%,var(--card));color:color-mix(in srgb,var(--c) 82%,var(--text));white-space:nowrap}
+    .lista{min-width:1150px;table-layout:fixed}
+    .lista td{color:var(--text)}
+    .lista .obs{color:var(--text2);line-height:1.4}
+    .tabla .nada{color:var(--tenue)}
+    .lista .quien{font-weight:600;padding-left:calc(.7rem + 17px)}
+    .quien::before{content:"";display:inline-block;width:6px;height:6px;margin:0 10px 2px -17px;border:solid transparent;border-width:0 1.8px 1.8px 0;transform:rotate(-45deg)}
+    .activa .quien::before{border-color:var(--text2)}
+    .activa[aria-expanded=true] .quien::before{transform:rotate(45deg)}
+    .activa{cursor:pointer;scroll-margin-top:76px}
+    .activa:hover,.activa[aria-expanded=true],.detalle{background:var(--bg)}
+    .activa:focus-visible{outline:2px solid var(--azul);outline-offset:-2px}
+    .detalle .tabla{background:var(--card);overflow-wrap:anywhere;min-width:620px}
+    .detalle .tabla td:nth-child(-n+3){white-space:nowrap}
+    .detalle .tabla td:nth-child(4){min-width:200px}
+    .vacio{font-size:13px;color:var(--text2)}
+    @media(max-width:720px){
+      .tema-btn{width:40px;height:40px}
+      .fecha{justify-content:center}
+      .pasos{flex-direction:column;gap:10px}
+      .selector button{width:44px}
+      .kpis{grid-template-columns:1fr 1fr}
+      .tabla td{height:40px}
+      .lista{min-width:1060px}
+      .lista col:first-child{width:130px!important}
+    }
+  </style>
+</head>
+<body>
+  <header class="barra">
+    <a class="com2-marca com2-volver" href="./" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Volver</span></a>
+    <div class="barra-in">
+      <div class="titulo">
+        <span class="ico">🚛</span><h1>Control de camiones</h1>
+      </div>
+    </div>
+  </header>
+
+  <div class="com2-carga" id="com2-carga" role="status" aria-live="polite">
+    <div class="com2-rueda"></div>
+    <div class="com2-carga-t">Cargando información</div>
+  </div>
+
+  <main class="wrap" id="contenido" hidden>
+    <section class="card fecha">
+      <div class="pasos">
+        <div class="selector">
+          <button type="button" id="antes" aria-label="Día anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <input type="date" class="in num" id="fecha" aria-label="Fecha">
+          <button type="button" id="despues" aria-label="Día siguiente"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <span id="semana"></span>
+      </div>
+      <div class="actualizacion num" id="actualizacion"></div>
+      <div class="fallas" id="fallas"></div>
+    </section>
+    <section class="kpis" id="indicadores" aria-live="polite"></section>
+    <section class="card">
+      <h2 class="sec-t">Camiones de agenda y bolsones</h2>
+      <div id="principal"></div>
+    </section>
+    <section class="card">
+      <h2 class="sec-t">Otros que hicieron agendas o bolsones</h2>
+      <div id="otros"></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+  <script src="assets/comun.js?v=202611171900"></script>
+  <script src="assets/acceso.js"></script>
+
+  <!-- Código de esta página -->
+  <script>
+
+    const porId = id => document.getElementById(id);
+    const fecha = porId('fecha');
+    const diaMs = 86400000;
+    const iso = dia => new Date(dia * diaMs).toISOString().slice(0,10);
+    const numeroDia = texto => Date.parse(texto.slice(0,10)) / diaMs;
+    const zona = 'America/Montevideo';
+    const reloj = new Intl.DateTimeFormat('es-UY', {
+      timeZone:zona, day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'
+    });
+    const tareas = ['Agenda','Bolsones','Reclamo','Zona Limpia','Tarea especial'];
+    // Los seis indicadores de arriba, en orden
+    const grupos = [
+      ['Solo agenda','verde'],['Solo bolsones','verde'],['Agenda y bolsones','verde'],
+      ['Agenda o bolsones y otra tarea','ambar'],['No hicieron agenda ni bolsones','rojo'],['Sin actividad','gris']
+    ];
+    // Por qué no hay actividad, según la planilla de asistencia (en el orden en que se muestran)
+    const motivos = {
+      asistio:['Asistió, sin tareas registradas','naranja'],
+      enCurso:['Asistió, todavía sin tareas cerradas','gris'],
+      falto:['No asistió','gris'],
+      pendiente:['Sin marcar asistencia','gris'],
+      sinAsignar:['Sin asignación de tareas','gris'],
+      libre:['Libre','gris'],
+      noFigura:['No figura en la planilla','gris'],
+      sinDato:['Sin actividad','gris']
+    };
+    const orden = new Intl.Collator('es',{numeric:true,sensitivity:'base'});
+    const esc = valor => String(valor ?? '').replace(/[&<>"']/g, c =>
+      ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let flota, seleccionado, camiones, asistencia;
+
+    async function leer(archivo) {
+      const url = 'https://srgduwdvkgqrrmhxpzlx.supabase.co/storage/v1/object/public/bases/';
+      const respuesta = await fetch(url + archivo,{cache:'no-cache'});
+      if (!respuesta.ok) throw Error(archivo);
+      if (!archivo.endsWith('.gz')) return respuesta.json();
+      const bytes = new Uint8Array(await respuesta.arrayBuffer());
+      if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(bytes));
+      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+    }
+
+    /* ---------- Planillas de Google: se leen como script (JSONP) para que también anden abriendo el archivo con doble clic ---------- */
+    const HISTORIAL = '1noCdHYoJq69xMhrHW8Gpxa_elP1j3KffG6zPPghmXTw';    // asistencia de transportistas, un bloque por día
+    const SEGUIMIENTO = '1y1e4h2Tr0dLwxANuKqZWMMZLDCRzDtzkKqfZTRO8xEU';  // seguimiento del día en curso
+    const ESPECIALES = '1MgxpmNHlQTaGs_w49SRTJrIo-CYWP2JPxjvx4AgSlAc';   // Tareas Especiales, una pestaña por día
+    let pedidos = 0;
+    function planilla(id, parametros) {
+      return new Promise((listo,falla)=>{
+        const nombre = '_planilla'+(++pedidos), script = document.createElement('script');
+        const fin = (accion,valor)=>{
+          clearTimeout(espera);
+          script.remove();
+          window[nombre] = ()=>{};
+          accion(valor);
+        };
+        const espera = setTimeout(()=>fin(falla,Error('demora')),20000);
+        window[nombre] = r => r.status === 'error' ? fin(falla,Error('planilla'))
+          : fin(listo,r.table.rows.map(f=>f.c.map(c=>c ? String(c.f ?? c.v ?? '').trim() : '')));
+        script.onerror = ()=>fin(falla,Error('planilla'));
+        script.src = 'https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=responseHandler:'+nombre+'&headers=0&'+new URLSearchParams(parametros);
+        document.head.append(script);
+      });
+    }
+    const normal = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    const palabras = nombre => new Set((normal(nombre).replace(/volumin[a-z]*(?=\s*\d)/g,'voluminoso ').match(/[a-z]+|\d+/g) || [])
+      .filter(p=>!['y','de','empresa','matutino','vespertino','sa'].includes(p)));
+    // Los nombres no se escriben igual en todos lados: alcanza con dos palabras en común (o todas, si el nombre es más corto)
+    const camionDe = texto => {
+      const q = palabras(texto);
+      return q.size ? camiones.find(u=>{
+        const comunes = [...q].filter(p=>u.palabras.has(p)).length;
+        return comunes && comunes >= Math.min(2,q.size,u.palabras.size);
+      }) : undefined;
+    };
+
+    /* Asistencia. Fila: fecha | transportista | planificación | tarea inicial | ¿sale? | salida | retiro | observaciones.
+       Los libres, certificados y sin asignación vienen abajo, sin transportista: el nombre está en planificación y el motivo en tarea. */
+    async function leerAsistencia(desde, hoy) {
+      const pedidoHoy = planilla(SEGUIMIENTO,{tq:'select B,C,D,F,G,H,I'}).catch(()=>[]);   // si falla, hoy queda sin dato y el resto sirve igual
+      const filas = await planilla(HISTORIAL,{gid:0,tq:"select A,C,D,E,G,H,I,J where A >= date '"+iso(desde)+"' and (C is not null or E is not null)"});
+      const partes = filas.map(f=>{
+        const [d,m,a] = f[0].split('/');
+        return [Date.UTC(a,m-1,d)/diaMs,...f.slice(1)];
+      });
+      if (!partes.some(f=>f[0] === hoy)) for (const f of await pedidoHoy) partes.push([hoy,...f]);
+      return partes;
+    }
+    function cargarAsistencia(filas) {
+      asistencia = new Set();
+      for (const [dia,transportista,plan,tarea,sale,salida,retiro,obs] of filas) {
+        const u = camionDe(transportista || plan);
+        asistencia.add(dia);
+        if (!u) continue;
+        const e = normal(transportista ? sale : tarea);
+        const clave = /^no asisti/.test(e) || /^certificado/.test(e) ? 'falto' : /^(asisti|sale tarde|no culmina)/.test(e) ? 'asistio'
+          : /^libre/.test(e) ? 'libre' : /^sin asignacion/.test(e) ? 'sinAsignar' : transportista ? 'pendiente' : '';
+        if (!clave) continue;
+        const nueva = {clave,plan:transportista?tarea:'',salida,retiro:/\d/.test(retiro)?retiro:'',obs:transportista?obs:/^certificado/.test(e)?'Certificado':''};
+        const previa = u.asistencia.get(dia);
+        // Si figura dos veces (p. ej. planificado y además en la lista de libres) vale la del turno
+        if (!previa || (!previa.plan && nueva.plan)) u.asistencia.set(dia,nueva);
+      }
+    }
+
+    /* Tareas especiales del día y acopios. Las pestañas se llaman "28/12", "7/12" o "Acopios 07/12"; si no existe,
+       Google devuelve la primera hoja, que se descarta porque no tiene los encabezados. */
+    const especiales = new Map();
+    function tareasEspeciales(dia) {
+      if (!especiales.has(dia)) especiales.set(dia,leerEspeciales(dia).catch(()=>{ especiales.delete(dia); return null; }));
+      return especiales.get(dia);
+    }
+    async function leerEspeciales(dia) {
+      const [,m,d] = iso(dia).split('-');
+      const nombres = [...new Set([Number(d)+'/'+Number(m),d+'/'+m,Number(d)+'/'+m,d+'/'+Number(m)])];
+      const abrir = (prefijo,leer) => Promise.all(nombres.map(n=>planilla(ESPECIALES,{sheet:prefijo+n}).then(leer)))
+        .then(r=>r.find(Boolean) || []);
+      const lista = [];
+      const segundos = t => { const h = /^(\d{1,2}):(\d{2})/.exec(t); return h ? dia*86400+h[1]*3600+h[2]*60 : null; };
+      const agregar = (nombre,inicio,final,municipio,direccion,info) => {
+        const u = camionDe(nombre);
+        if (u) lista.push({u,item:{tarea:4,segundos:segundos(inicio),fin:segundos(final),celdas:[municipio,direccion,info]}});
+      };
+      const horas = (a,b) => a && b ? a+' a '+b : a || b || '';
+      await Promise.all([
+        abrir('',filas=>{
+          const i = filas.findIndex(f=>/^transportista/.test(normal(f[7])) && /^estado/.test(normal(f[8])));
+          if (i < 0) return null;
+          let quien = '', municipio = '', tarea = '';
+          for (const f of filas.slice(i+1)) {
+            if (/^(matutino|vespertino|nocturno)$/.test(normal(f[0]))) { quien = municipio = ''; continue; }
+            // Transportista, municipio y tarea van combinados: las filas de abajo vienen vacías y son del mismo bloque
+            if (f[7]) quien = f[7]; else if (f[2]) quien = '';
+            if (f[3]) municipio = f[3]; else if (f[2]) municipio = '';
+            if (f[4] || f[2]) tarea = (f[4] || f[2]).split('\n')[0].trim();
+            if (quien && (/^realizada/.test(normal(f[8])) || /\d/.test(f[9] || ''))) agregar(quien,f[9],f[10],municipio,tarea,horas(f[9],f[10]));
+          }
+          return true;
+        }),
+        abrir('Acopios ',filas=>{
+          const i = filas.findIndex(f=>/^transportista/.test(normal(f[5])));
+          if (i < 0) return null;
+          for (const f of filas.slice(i+1))
+            if (f[5] && /\d/.test(f[6] || '')) agregar(f[5],f[6],f[7],f[0],/^https?:/.test(f[2]) ? '' : f[2],'Acopio'+(f[7] ? ' · '+horas(f[6],f[7]) : ''));
+          return true;
+        })
+      ]);
+      return lista;
+    }
+
+    const excluir = [
+      /^(limpio|repetido|playas|en proceso|derivado|pala|hecho|pendiente|cancelado)\s*-\s*\d+$/i,
+      /^agenda\s*-/i, /^regi[oó]n zona limpia/i, /^CAP\s*-/i,
+      /^(capurro|cerro|la teja|malvin|bella italia|carrasco.*|punta gorda|las torres|paso de las duranas|aires puros|tacur[uú])\s*-\s*\d+$/i
+    ];
+    const esZona = /^(DG\s*\d+|DINALI|ROSADO\s*\d+|SALIR ADELANTE|VOS CON VOZ|CIEMSA|BADEREY|POLTICOR|TRA[NS]+PORTISTA\s+(CIEMSA|POLTICOR|BADEREY))/i;
+    function identificar(texto, mapa) {
+      if (!texto || texto === '-' || excluir.some(re => re.test(texto))) return null;
+      const corte = texto.lastIndexOf('-');
+      const codigo = corte < 0 ? '' : texto.slice(corte+1).trim();
+      const nombre = (corte < 0 ? texto : texto.slice(0,corte)).replace(/-\s*SA\s*$/i,'').trim();
+      if (!nombre) return null;
+      const clave = codigo || nombre.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ');
+      if (!mapa.has(clave)) mapa.set(clave,{nombre,dias:new Map(),asistencia:new Map(),moto:false,camion:false});
+      const unidad = mapa.get(clave);
+      if (/[\u3400-\u9fff]/.test(unidad.nombre) && !/[\u3400-\u9fff]/.test(nombre)) unidad.nombre = nombre;
+      return unidad;
+    }
+
+    function procesar(base, tarea, mapa, hoy) {
+      const {columnas,registros,dicc={}} = base;
+      const bolsas = tarea === 1;
+      function indice(nombre) {
+        const i = columnas.indexOf(nombre);
+        if (i < 0) throw Error(nombre);
+        return i;
+      }
+      const tiempo = indice(bolsas?'fGes':'fecha_resuelto');
+      const quien = indice(bolsas?'transp':'transportista');
+      const placa = indice(bolsas?'matr':'matricula');
+      const municipio = indice(bolsas?'mun':'municipio');
+      const direccion = bolsas ? indice('dir') : columnas.findIndex(c=>/^direcc/i.test(c));
+      // Agenda no trae "repetido" y casi nunca incidente: se muestran la descripción (la tilde puede venir rota) y el lugar de descarga
+      const campos = bolsas ? ['edif','cantT','planta'].map(indice)
+        : tarea === 0 ? [columnas.findIndex(c=>/^descripci/i.test(c)),columnas.indexOf('lugar_de_descargas')]
+        : ['incidente','repetido'].map(indice);
+      const listas = columnas.map(c=>dicc[c]);
+      const valor = (fila,i) => fila[i] == null ? '' : listas[i] ? listas[i][fila[i]] : fila[i];
+      const conocidos = new Map();
+      for (const fila of registros) {
+        const f = valor(fila,tiempo);
+        if (f === '') continue;
+        const segundos = bolsas ? Date.parse(f+'Z')/1000 : Number(f);
+        const dia = Math.floor(segundos/86400);
+        if (!Number.isFinite(dia) || dia > hoy) continue;
+        const texto = String(valor(fila,quien)).trim();
+        if (!conocidos.has(texto)) conocidos.set(texto,identificar(texto,mapa));
+        const unidad = conocidos.get(texto);
+        if (!unidad) continue;
+        const matricula = String(valor(fila,placa)).trim();
+        if (/^[a-z]{3}\s*\d{3}$/i.test(matricula)) unidad.moto = true;
+        if (/^[a-z]{3}\s*\d{4}$/i.test(matricula)) unidad.camion = true;
+        if (!unidad.dias.has(dia)) unidad.dias.set(dia,{cuentas:[0,0,0,0],items:[]});
+        const jornada = unidad.dias.get(dia);
+        jornada.cuentas[tarea]++;
+        jornada.items.push({segundos,tarea,fila,valor,municipio,direccion,campos});
+      }
+    }
+
+    const propias = j => j.cuentas[0]+j.cuentas[1];
+    function clasificar(u) {
+      if (esZona.test(u.nombre)) return /^DINALI/i.test(u.nombre) ? 'Motocarro de Zona Limpia' : 'Camión de Zona Limpia';
+      if (u.moto) return 'Motocarro';
+      const diasPropios = [...u.dias.values()].filter(propias).length;
+      return u.camion || diasPropios*2 >= u.dias.size ? 'Camión' : 'Motocarro';
+    }
+    const hora = segundos => new Date(segundos*1000).toISOString().slice(11,16);
+    function detalle(jornada) {
+      const filas = jornada.items.slice().sort((a,b)=>(a.segundos ?? Infinity)-(b.segundos ?? Infinity) || 0).map(item=>{
+        if (item.celdas) return '<tr>'+[item.segundos == null ? '' : hora(item.segundos),tareas[item.tarea],...item.celdas]
+          .map(v=>'<td>'+esc(v || '–')+'</td>').join('')+'</tr>';
+        const {fila,valor,campos,segundos,tarea,municipio,direccion} = item;
+        const [a,b,c] = campos.map(i=>valor(fila,i));
+        const info = tarea === 1
+          ? [a,b === '' ? '' : 'Cantidad transportada: '+b,c && 'Planta: '+c].filter(Boolean).join(' · ')
+          : tarea === 0 ? [a,b && 'Descarga: '+b].filter(Boolean).join(' · ')
+          : String(a)+(String(b)==='true'?' (repetido)':'');
+        return '<tr>'+[hora(segundos),tareas[tarea],valor(fila,municipio),valor(fila,direccion),info]
+          .map(v=>'<td>'+esc(v || '–')+'</td>').join('')+'</tr>';
+      });
+      return '<div class="tabla-wrap"><table class="tabla num"><thead><tr><th>Hora</th><th>Tarea</th><th>Municipio</th><th>Dirección</th><th>Detalle</th></tr></thead><tbody>'+filas.join('')+'</tbody></table></div>';
+    }
+
+    const plural = (n,uno,varios) => n+' '+(n === 1 ? uno : varios);
+    function otrasTareas(c) {
+      return [c[2] && plural(c[2],'reclamo','reclamos'),c[3] && c[3]+' de Zona Limpia',c[4] && plural(c[4],'tarea especial','tareas especiales')]
+        .filter(Boolean).join(' · ');
+    }
+    // Las planillas y las bases mezclan MAYÚSCULAS y minúsculas: se muestra todo igual, sin tocar códigos (B6, CH) ni siglas cortas
+    const soloMayusculas = t => /[A-ZÁÉÍÓÚÑ]{3}/.test(t) && t === t.toUpperCase();
+    const nombrePropio = t => soloMayusculas(t) ? t.replace(/[^\s-]+/g,p=>/\d/.test(p) || p.length < 3 ? p : p[0]+p.slice(1).toLowerCase()) : t;
+    const oracion = t => {
+      const x = soloMayusculas(t) ? t.toLowerCase().replace(/\S*\d\S*/g,c=>c.toUpperCase()).replace(/\b([a-g]|ch)(?=\s*(\+|$))/g,c=>c.toUpperCase()) : t;
+      return x.replace(/^./,l=>l.toUpperCase());
+    };
+    // Qué dice la planilla de asistencia cuando hay algo para explicar
+    function observaciones({grupo,motivo,a}) {
+      if (!a || grupo < 3) return '';
+      return [
+        motivo === 'falto' && (oracion(a.obs) || 'Sin motivo anotado'),
+        a.plan && 'Planificado: '+oracion(a.plan),
+        (motivo === 'asistio' || motivo === 'enCurso') && (a.salida && a.retiro ? 'De '+a.salida+' a '+a.retiro : a.salida && 'Salió '+a.salida),
+        motivo !== 'falto' && oracion(a.obs)
+      ].filter(Boolean).join(' · ');
+    }
+    const anchos = [250,235,,85,90,130,120];   // en las dos tablas, para que las columnas queden alineadas
+    function tabla(id, filas, principal, vacio) {
+      const bloque = porId(id);
+      if (!filas.length) {
+        bloque.className = 'vacio';
+        bloque.textContent = vacio;
+        return;
+      }
+      const columnas = principal ? ['Camión','Resultado','Observaciones','Agendas','Bolsones','Otras tareas','Horario']
+        : ['Transportista','Tipo','Agendas','Bolsones','Otras tareas','Horario'];
+      const celda = (v,clase='') => '<td class="'+(v ? clase : 'nada')+'">'+(v ? esc(v) : '–')+'</td>';
+      const encabezado = columnas.map(c=>'<th'+(c === 'Tipo' ? ' colspan="2"' : '')+'>'+c+'</th>').join('');
+      const cuerpo = filas.map((f,i)=>{
+        const {unidad,j,grupo,motivo} = f;
+        const cuentas = j ? j.cuentas : [0,0,0,0,0];
+        const horas = j ? j.items.flatMap(x=>[x.segundos,x.fin]).filter(x=>x != null).sort((a,b)=>a-b) : [];
+        const [texto,color] = principal ? motivo ? motivos[motivo] : grupos[grupo] : [];
+        return '<tr '+(j ? 'class="activa" tabindex="0" aria-expanded="false" data-indice="'+i+'"' : '')+'>'+celda(nombrePropio(unidad.nombre),'quien')+
+          (principal ? '<td><span class="est '+color+'">'+texto.replace('hicieron','hizo')+'</span></td>'+celda(observaciones(f),'obs')
+            : '<td colspan="2">'+unidad.tipo+'</td>')+
+          celda(cuentas[0])+celda(cuentas[1])+celda(otrasTareas(cuentas))+
+          celda(horas.length && hora(horas[0])+' – '+hora(horas[horas.length-1]))+'</tr>';
+      });
+      bloque.className = 'tabla-wrap';
+      bloque.innerHTML = '<table class="tabla num lista"><colgroup>'+Array.from(anchos,a=>a ? '<col style="width:'+a+'px">' : '<col>').join('')+
+        '</colgroup><thead><tr>'+encabezado+'</tr></thead><tbody>'+cuerpo.join('')+'</tbody></table>';
+      function alternar(evento) {
+        const fila = evento.target.closest('tr.activa');
+        if (!fila) return;
+        const abierto = fila.getAttribute('aria-expanded') === 'true';
+        fila.setAttribute('aria-expanded',String(!abierto));
+        if (abierto) fila.nextElementSibling.remove();
+        else {
+          const nueva = fila.parentNode.insertRow(fila.sectionRowIndex+1);
+          nueva.className = 'detalle';
+          const celda = nueva.insertCell();
+          celda.colSpan = anchos.length;
+          celda.innerHTML = detalle(filas[fila.dataset.indice].j);
+        }
+      }
+      bloque.onclick = alternar;
+      bloque.onkeydown = evento => {
+        if (evento.key === 'Enter') alternar(evento);
+      };
+    }
+
+    async function mostrar(dia) {
+      seleccionado = dia = Math.max(numeroDia(fecha.min),Math.min(numeroDia(fecha.max),dia));
+      fecha.value = iso(dia);
+      porId('antes').disabled = fecha.value === fecha.min;
+      porId('despues').disabled = fecha.value === fecha.max;
+      porId('semana').textContent = new Date(dia*diaMs).toLocaleDateString('es-UY',{weekday:'long',timeZone:'UTC'}).replace(/^./,l=>l.toUpperCase());
+      porId('contenido').classList.add('buscando');
+      const extra = await tareasEspeciales(dia);
+      if (seleccionado !== dia) return;   // mientras cargaba se eligió otro día
+      porId('contenido').classList.remove('buscando');
+      porId('fallas').textContent = [!asistencia && 'la asistencia',!extra && 'las tareas especiales'].filter(Boolean).join(' ni ')
+        .replace(/^(?=.)/,'No se pudo leer ');
+      const principal = [], otros = [], totales = [0,0,0,0,0,0];
+      for (const unidad of flota.values()) {
+        const base = unidad.dias.get(dia);
+        if (unidad.tipo !== 'Camión') {
+          if (base && propias(base)) otros.push({unidad,j:base});
+          continue;
+        }
+        const suyas = (extra || []).filter(x=>x.u === unidad).map(x=>x.item);
+        const a = unidad.asistencia.get(dia);
+        const j = base || suyas.length ? {
+          cuentas:[...(base ? base.cuentas : [0,0,0,0]),suyas.length],
+          items:[...(base ? base.items : []),...suyas]
+        } : null;
+        if (!j && !a && ![...unidad.dias.keys()].some(d=>Math.abs(d-dia)<=14)) continue;
+        let grupo = 5, motivo = '';
+        if (j) {
+          const [ag,bo,re,zl,te] = j.cuentas;
+          grupo = !ag && !bo ? 4 : re+zl+te ? 3 : ag && bo ? 2 : bo ? 1 : 0;
+        } else {
+          motivo = a ? a.clave === 'asistio' && fecha.value === fecha.max ? 'enCurso' : a.clave : asistencia && asistencia.has(dia) ? 'noFigura' : 'sinDato';
+        }
+        totales[grupo]++;
+        principal.push({unidad,j,a,grupo,motivo});
+      }
+      const nombre = (a,b)=>orden.compare(a.unidad.nombre,b.unidad.nombre);
+      // Primero lo que hay que mirar: los que no hicieron lo suyo, los que asistieron sin registrar nada y los que hicieron otra tarea
+      const claves = Object.keys(motivos);
+      const lugar = f => f.grupo === 4 ? 0 : f.motivo === 'asistio' ? 1 : f.grupo === 3 ? 2 : f.grupo < 3 ? 3+f.grupo : 6+claves.indexOf(f.motivo);
+      principal.sort((a,b)=>lugar(a)-lugar(b) || nombre(a,b));
+      otros.sort((a,b)=>propias(b.j)-propias(a.j) || nombre(a,b));
+      porId('indicadores').innerHTML = grupos.map(([texto,color],i)=>
+        '<div class="kpi '+color+'"><div class="kpi-t">'+texto+'</div><div class="kpi-n">'+totales[i]+'</div></div>').join('');
+      tabla('principal',principal,true,'Sin camiones en este período.');
+      tabla('otros',otros,false,'Nadie más hizo agendas ni bolsones ese día.');
+      if (dia > numeroDia(fecha.min)) tareasEspeciales(dia-1);   // el día anterior queda listo para la flecha
+    }
+
+    async function reintentar() {
+      COM2.carga.mostrar('Cargando información');
+      porId('contenido').hidden = true;
+      try {
+        const archivos = ['agenda.json.gz','bolsones.json','reclamos.json.gz','zona-limpia.json.gz','actualizado.json'];
+        const hoy = numeroDia(new Date().toLocaleDateString('sv-SE',{timeZone:zona}));
+        const pedidoAsistencia = leerAsistencia(hoy-92,hoy).catch(()=>null);
+        const bases = await Promise.all(archivos.map(leer));
+        const actualizado = bases.pop();
+        const mapa = new Map();
+        bases.forEach((base,i)=>procesar(base,i,mapa,hoy));
+        let primero = Infinity, ultimo = -Infinity;
+        for (const unidad of mapa.values()) {
+          unidad.tipo = clasificar(unidad);
+          for (const [dia,j] of unidad.dias) {
+            primero = Math.min(primero,dia);
+            if (unidad.tipo === 'Camión' && propias(j)) ultimo = Math.max(ultimo,dia);
+          }
+        }
+        fecha.min = iso(Math.min(primero,hoy));
+        fecha.max = iso(hoy);
+        const cuando = clave => reloj.format(new Date(actualizado[clave])).replace(',','');
+        porId('actualizacion').innerHTML = '<span>Agenda actualizada</span><b>'+cuando('agenda')+'</b><span>Bolsones actualizados</span><b>'+
+          cuando('bolsones')+'</b>';
+        flota = mapa;
+        camiones = [...mapa.values()].filter(u=>u.tipo === 'Camión');
+        for (const u of camiones) u.palabras = palabras(u.nombre);
+        asistencia = null;
+        const filas = await pedidoAsistencia;
+        if (filas) cargarAsistencia(filas);
+        especiales.clear();
+        await mostrar(Number.isFinite(ultimo)?ultimo:hoy);
+        porId('contenido').hidden = false;
+        COM2.carga.listo();
+      } catch (error) {
+        COM2.carga.error('No se pudo leer la información.', reintentar);
+      }
+    }
+    fecha.onchange = ()=>mostrar(fecha.value?numeroDia(fecha.value):seleccionado);
+    porId('antes').onclick = ()=>mostrar(seleccionado-1);
+    porId('despues').onclick = ()=>mostrar(seleccionado+1);
+    COM2.acceso({roles:['admin','sup_gral','auxiliar']}).then(p=>{ if (p) reintentar(); });
+  </script>
+</body>
+</html>
+
+
