@@ -593,7 +593,7 @@
     fecha.onchange = ()=>mostrar(fecha.value?numeroDia(fecha.value):seleccionado);
     porId('antes').onclick = ()=>mostrar(seleccionado-1);
     porId('despues').onclick = ()=>mostrar(seleccionado+1);
-    COM2.acceso({roles:['admin','sup_gral','auxiliar']}).then(p=>{ if (p) reintentar(); });
+    COM2.acceso({roles:['admin']}).then(p=>{ if (p) reintentar(); });
   </script>
 </body>
 </html>
