@@ -450,7 +450,8 @@ async function leerTodo(consulta){
   }
 }
 const resultados = ['Vaciado','No se pudo vaciar'];
-const plantas = ['La Paloma','Burgues','Durán','Géminis','Usina 5 bis'];
+const SIN_DESCARGA = 'No descarga'; // el camión se retira cargado
+const plantas = ['La Paloma','Burgues','Durán','Géminis','Usina 5 bis',SIN_DESCARGA];
 const municipios = ['A','B','C','CH','D','E','F','G'];
 const lugares = new Map(), gestiones = new Map(), filas = new Map();
 const descargas = new Map(), filasDescarga = new Map(), jornadas = new Map();
@@ -464,7 +465,7 @@ const fechaLocal = f => f.split('-').reverse().join('/');
 const orden = (a,b) => municipios.indexOf(a.municipio)-municipios.indexOf(b.municipio)
   || a.lugar.localeCompare(b.lugar,'es') || a.id.localeCompare(b.id);
 // fecha = la de la jornada abierta; null si no hay ninguna
-let supervision, admin, fecha = null, vista = 0;
+let admin, fecha = null, vista = 0;
 
 function opciones(s,lista,vacio,valor=s.value){
   s.replaceChildren(new Option(vacio,''));
@@ -761,7 +762,7 @@ function dibujarDescargas(){
       tr.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();tr.onclick()}};
       filasDescarga.set(d.id,tr);
     }
-    tr.cells[0].firstChild.textContent='Descarga en '+d.planta;
+    tr.cells[0].firstChild.textContent=nombreDescarga(d);
     tr.cells[1].firstChild.textContent=hora(d);
   }
 }
@@ -796,7 +797,7 @@ function pintarJornada(){
     $('aviso-jornada').textContent=deHoy?'La jornada de hoy ya está cerrada':'';
     $('aviso-jornada').hidden=!deHoy;
     $('crear-jornada').hidden=!!deHoy;
-    $('reabrir-jornada').hidden=!deHoy || !admin;
+    $('reabrir-jornada').hidden=!deHoy;
   }
   const nueva=abierta?.fecha??null;
   if(nueva===fecha) return;
@@ -839,11 +840,15 @@ $('cerrar-jornada').onclick=async e=>{
     faltan[0].f.tr.scrollIntoView({block:'center'});
     return toast(faltan.length===1?'Falta completar un lugar: '+lugares.get(faltan[0].f.id).lugar:'Faltan completar '+faltan.length+' lugares',true);
   }
-  const sinHacer=lista.length-hechas.length, sinDescarga=hechas.filter(x=>x.g.vaciados>0 && !descargaDe(x.g)).length;
+  const sinDescarga=hechas.filter(x=>x.g.vaciados>0 && !descargaDe(x.g)).sort((a,b)=>hora(b.g).localeCompare(hora(a.g)))[0];
+  if(sinDescarga){
+    sinDescarga.f.tr.scrollIntoView({block:'center'});
+    return toast('Falta la descarga después de '+lugares.get(sinDescarga.f.id).lugar+' ('+hora(sinDescarga.g)+'). Si el camión se retiró cargado, agregá "'+SIN_DESCARGA+'"',true);
+  }
+  const sinHacer=lista.length-hechas.length;
   const texto=['Lugares realizados: '+hechas.length+' de '+lista.length,
     sinHacer?'Sin visitar: '+sinHacer:'',
-    sinDescarga?'Atención: vaciados sin una descarga posterior: '+sinDescarga:'',
-    '','Después de cerrarla, solo un admin puede corregirla.'].filter((t,i)=>t||i===3).join('\n');
+    '','Se puede reabrir solo hoy. Después, la corrige un admin.'].filter((t,i)=>t||i===2).join('\n');
   if(!await preguntar(texto,'Cerrar jornada') || fecha!==cual) return;
   if(await enviarJornada(boton,turnos().update({cerrada:new Date().toISOString()}).eq('fecha',cual))) toast('Jornada cerrada');
 };
@@ -865,18 +870,27 @@ function filtrado(){
       && (!$('lh').value || p.id===$('lh').value);
   }).sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.hora.localeCompare(a.hora)||a.id.localeCompare(b.id));
 }
-// Con 0 vaciados no hay nada que descargar. Lo demás va a la primera descarga de ese día que sea a la misma hora o después
+const porHora = (a,b) => a.fecha.localeCompare(b.fecha)||a.hora.localeCompare(b.hora)||a.id.localeCompare(b.id);
+const nombreDescarga = d => d.planta===SIN_DESCARGA ? SIN_DESCARGA : 'Descarga en '+d.planta;
+// Con 0 vaciados no hay nada que descargar. Lo demás va a la primera descarga de ese día que sea a la misma hora o después.
+// "No descarga" solo cuenta si después no hubo una de verdad.
 function descargaDe(g){
   if(!(g.vaciados>0)) return;
   return [...descargas.values()].filter(d=>d.fecha===g.fecha && hora(d)>=hora(g))
-    .sort((a,b)=>a.hora.localeCompare(b.hora)||a.id.localeCompare(b.id))[0];
+    .sort((a,b)=>(a.planta===SIN_DESCARGA)-(b.planta===SIN_DESCARGA)||porHora(a,b))[0];
+}
+// Si se retiró cargado, el destino es la primera descarga de los días siguientes; hasta que se registre, "No descarga"
+function destinoDe(g){
+  const d=descargaDe(g);
+  if(d?.planta!==SIN_DESCARGA) return d;
+  return [...descargas.values()].filter(x=>x.fecha>g.fecha && x.planta!==SIN_DESCARGA).sort(porHora)[0]||d;
 }
 function valores(g){
-  const d=descargaDe(g);
+  const d=destinoDe(g);
   const p=lugares.get(g.ecopunto_id);
   return [p.municipio,p.lugar,fechaLocal(g.fecha)+' '+hora(g),g.resultado,
     g.vaciados==null?'':cuantos(g.vaciados,g.total),
-    d?.planta,d?hora(d):'',g.observaciones];
+    d?.planta,!d||d.planta===SIN_DESCARGA?'':(d.fecha===g.fecha?'':fechaLocal(d.fecha).slice(0,5)+' ')+hora(d),g.observaciones];
 }
 function historial(){
   hist.replaceChildren();
@@ -904,7 +918,7 @@ function vaciadosGestion(){
 function lineaDescarga(){
   const g=gestionAbierta, d=g && descargaDe(g);
   $('linea-descarga').hidden=!(g?.vaciados>0);
-  $('texto-descarga').textContent=d?'Descarga en '+d.planta+' a las '+hora(d):'Sin descarga';
+  $('texto-descarga').textContent=d?nombreDescarga(d)+' a las '+hora(d):'Sin descarga';
   $('ver-descarga').textContent=d?'Editar descarga':'Agregar descarga';
   $('ver-descarga').onclick=()=>editarDescarga(d,g.fecha);
 }
@@ -987,7 +1001,7 @@ function listado(){
       a.onclick=a.onkeydown=e=>e.stopPropagation();
       tr.cells[3].replaceChildren(a);
     }else tr.cells[3].style.color='var(--rojo)';
-    if(supervision){
+    if(admin){
       tr.classList.add('editable');
       tr.tabIndex=0;
       tr.onclick=()=>editar(p);
@@ -999,7 +1013,7 @@ function listado(){
 }
 const form=$('form'), campos=form.elements;
 function editar(p){
-  if(!supervision) return;
+  if(!admin) return;
   $('errorForm').textContent='';
   $('encabezado').textContent=p?'Editar':'Agregar';
   for(const el of campos){
@@ -1234,9 +1248,8 @@ async function iniciar(){
 }
 COM2.acceso({roles:[...COM2.ROLES_SUPERVISION,'operador']}).then(yo=>{
   if(!yo) return;
-  supervision=COM2.ROLES_SUPERVISION.includes(yo.rol);
   admin=yo.rol==='admin';
-  $('agregar').hidden=!supervision;
+  $('agregar').hidden=!admin;
   const inicio=new Date(hoy()+'T12:00:00Z');
   inicio.setUTCDate(inicio.getUTCDate()-29);
   $('desde').value=inicio.toISOString().slice(0,10);
