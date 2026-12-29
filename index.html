@@ -380,7 +380,8 @@ function dibujarMenu() {
   // Panel Operador (17/11): el recuadro Generales igual que en Supervisor (sin Actualizar) y debajo las demás tarjetas.
   // 23/12: también el recuadro Zona Limpia, sin Actualizar (la base se actualiza sola cada 30 min); sale si tiene páginas de operador.
   // 28/12: y el recuadro Agenda (Agendas para llamar), también sin Actualizar.
-  if (panel === 'operador') return dibujarSupervisor(del, SERVICIOS.filter(s => s.sinBase || ['agenda', 'zona-limpia'].includes(s.id))
+  // 29/12: y Bolsones (Ecopuntos y Monitoreo de plantas), a la derecha de Generales, también sin Actualizar.
+  if (panel === 'operador') return dibujarSupervisor(del, SERVICIOS.filter(s => s.sinBase || ['bolsones', 'agenda', 'zona-limpia'].includes(s.id))
     .map(s => s.sinBase ? s : { ...s, sinBase: true }));
   const tarjetas = panel === 'admin' ? tarjetasAdmin(del) : del;
   if (!tarjetas.length) { $('menu').innerHTML = '<p class="vacio">Todavía no hay nada en este panel.</p>'; return; }
