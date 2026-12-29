@@ -122,16 +122,25 @@
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:2000;background:#1b3f74;color:white;padding:12px 18px;border-radius:11px;box-shadow:var(--shadow);max-width:calc(100vw - 32px);font-size:14px;font-weight:700}
 #toast.error{background:#a62c24;color:white}
 [aria-invalid=true]{border-color:var(--rojo)!important}
-    .cats{position:sticky;top:calc(76px + env(safe-area-inset-top));z-index:1100;display:flex;gap:6px;padding:6px;border-radius:14px;background:linear-gradient(135deg,rgb(22,42,77) 0%,rgb(25,53,99) 55%,rgb(27,63,116) 100%);box-shadow:0 4px 12px rgba(15,23,42,.25);overflow-x:auto;scrollbar-width:none}
-    .cats button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:transparent;color:rgb(199,213,234);font-size:13.5px;font-weight:600;padding:9px 16px;border-radius:10px;white-space:nowrap;cursor:pointer;flex:1}
+    .cats{position:sticky;top:calc(76px + env(safe-area-inset-top));z-index:1100;display:flex;gap:6px;padding:6px;border-radius:14px;background:linear-gradient(135deg,rgb(22,42,77) 0%,rgb(25,53,99) 55%,rgb(27,63,116) 100%);box-shadow:0 4px 12px rgba(15,23,42,.25);overflow-x:auto;scrollbar-width:none;justify-content:safe center}
+    .cats button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:transparent;color:rgb(199,213,234);font-size:13.5px;font-weight:600;padding:9px 16px;border-radius:10px;white-space:nowrap;cursor:pointer}
     .cats button:hover{background:rgba(255,255,255,.08);color:white}
     .cats button.on{background:white;color:rgb(15,23,42);box-shadow:0 2px 6px rgba(0,0,0,.18)}
     .cats svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-.filtros{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.filtros{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .filtros label{width:155px;font-size:13px;font-weight:700;display:grid;gap:5px}
 .filtros label.ancho{width:215px}
-.filtros strong{margin-left:auto;align-self:center}
+.filtros strong{margin-left:auto;align-self:center;min-height:42px;display:flex;align-items:center}
+.filtros .btn{align-self:center;min-height:42px;padding-block:0}
+#descargar{margin-left:auto}
+.filtros h2{font-size:18px;align-self:center}
+#atrasada{margin:0 0 14px}
+.sin-jornada{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:260px;text-align:center}
+.cierre{display:flex;justify-content:flex-end;margin-top:16px}
+#ok-txt{white-space:pre-line}
+.descarga-de{align-items:center;font-size:14px}
+[hidden]{display:none!important}
 .tabla{table-layout:fixed;min-width:1150px}
 .tabla td,.tabla th{padding:9px 5px;overflow-wrap:anywhere}
 .tabla .fx-btn,.tabla .in,.tabla .btn{padding:7px 5px;font-size:13px;gap:2px;min-height:34px}
@@ -144,7 +153,12 @@
 .tabla a{display:block;color:var(--text2);font-size:12px;margin-top:3px}
 .reloj{display:flex;gap:3px;align-items:center}
 .reloj input{width:56px;text-align:center}
-.reloj button{flex:1}
+.in[aria-invalid=true]{background:color-mix(in srgb,var(--rojo) 12%,var(--card))}
+.tabla td.hora-mal{background:color-mix(in srgb,var(--rojo) 38%,transparent)}
+#dia:has(.hora-mal) td:not(.hora-mal){opacity:.4}
+#dia{overflow-anchor:none}
+.descarga td{background:color-mix(in srgb,var(--azul) 12%,transparent);height:44px}
+.descarga span{display:inline-block;width:56px;text-align:center;font-weight:600}
 .falta{background:color-mix(in srgb,var(--rojo) 14%,transparent)}
 .tabla button:disabled{opacity:.55;cursor:default}
 .baja{opacity:.55}
@@ -155,21 +169,28 @@
  .cats button{font-size:12px;padding:6px;white-space:normal;line-height:1.2;flex:1 1 0;min-width:0}
  .btn,.fx-btn,.fx-op,.in,.cats button,.tabla .in,.tabla .btn,.tabla .fx-btn,.fx-buscar,.fx-nav,.fx-dia,.fx-pie button{min-height:40px}
  .filtros label,.filtros label.ancho{width:auto;flex:1 1 130px;min-width:0}
- .filtros strong{width:100%}
+ .filtros strong{flex:1 1 auto;margin-left:0}
  .card{padding:10px}
 }
 </style></head><body>
 <header class="barra"><a class="com2-marca com2-volver" href="./" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Volver</span></a><div class="barra-in"><div class="titulo"><h1>Ecopuntos</h1></div></div></header><div class="com2-carga" id="com2-carga"><div class="com2-rueda"></div><div class="com2-carga-t">Cargando información</div></div>
 <main class="wrap" id="contenido" hidden>
 
-<nav class="cats"><button class="on">Jornada de hoy</button><button>Historial de vaciados</button><button>Base de datos de edificios</button></nav>
+<nav class="cats"><button class="on">Jornada HOY</button><button>Historial de vaciados</button><button>Base de datos de edificios</button></nav>
 <section class="card">
- <div class="filtros">
-  <label>Fecha<input type="date" id="fecha"></label>
-  <label>Municipio<select id="municipio"></select></label>
-  <strong id="avance"></strong>
+ <div class="sin-jornada" id="sin-jornada" hidden>
+  <strong id="aviso-jornada"></strong>
+  <button class="btn" id="crear-jornada">Crear jornada de hoy</button>
+  <button class="btn sec" id="reabrir-jornada">Reabrir jornada</button>
  </div>
- <div class="tabla-wrap"><table class="tabla" id="dia"></table></div>
+ <div id="con-jornada" hidden>
+  <div class="filtros"><h2 id="titulo-jornada"></h2>
+   <button class="btn" id="descargar">+ Agregar descarga</button>
+  </div>
+  <p class="error" id="atrasada">Esta jornada quedó sin cerrar. Completala y cerrala para poder crear la de hoy.</p>
+  <div class="tabla-wrap"><table class="tabla" id="dia"></table></div>
+  <div class="cierre"><button class="btn" id="cerrar-jornada">Cerrar jornada</button></div>
+ </div>
 </section>
 <section class="card" hidden>
  <div class="filtros">
@@ -177,8 +198,6 @@
   <label>Hasta<input type="date" id="hasta"></label>
   <label>Municipio<select id="mh"></select></label>
   <label class="ancho">Lugar<select id="lh"></select></label>
-  <label class="ancho">Resultado<select id="rh"></select></label>
-  <button class="btn" id="excel">Descargar Excel</button>
  </div>
  <div class="tabla-wrap"><table class="tabla" id="hist"></table></div>
 </section>
@@ -191,19 +210,39 @@
  <div class="tabla-wrap"><table class="tabla" id="base"></table></div>
 </section>
 </main>
-<dialog id="editor"><form class="dlg" id="form">
+<dialog id="editor"><form class="dlg" id="form" novalidate>
  <h2 id="encabezado"></h2>
  <label>Municipio<select name="municipio" required></select></label>
  <label>Lugar<input class="in" name="lugar" required maxlength="200"></label>
  <label>Dirección<input class="in" name="direccion" maxlength="300"></label>
- <label>Ecopuntos<input class="in" name="cantidad" type="number" min="1" max="50" required></label>
- <label>Cerrado<select name="cerrado"></select></label>
+ <label>Enlace de ubicación<input class="in" name="enlace" maxlength="2000" inputmode="url" autocomplete="off" placeholder="https://www.google.com/maps/place/…"></label>
+ <label>Cantidad ecopuntos<input class="in" name="cantidad" type="number" min="1" max="50" required></label>
+ <label>Predio cerrado<select name="cerrado"></select></label>
  <label>Horario<input class="in" name="horario" maxlength="200"></label>
  <label>Contacto<input class="in" name="contacto" maxlength="300"></label>
- <label>Notas<textarea class="in" name="notas" maxlength="1000"></textarea></label>
+ <label>Observaciones<textarea class="in" name="notas" maxlength="1000"></textarea></label>
  <div class="error" id="errorForm"></div>
  <div class="acciones"><button class="btn sec" type="button" id="estado"></button><span class="esp"></span>
  <button class="btn sec" type="button" id="cancelar">Cancelar</button><button class="btn">Guardar</button></div>
+</form></dialog>
+<dialog id="dlg-descarga"><form class="dlg" id="form-descarga" novalidate>
+ <h2 id="titulo-descarga"></h2>
+ <label>Planta de descarga<select name="planta" required></select></label>
+ <label>Hora<input class="in" name="hora" required placeholder="HH:MM" maxlength="5" autocomplete="off"></label>
+ <div class="error" id="error-descarga"></div>
+ <div class="acciones"><button class="btn sec borrar" type="button" id="borrar-descarga" data-libre>Eliminar</button><span class="esp"></span>
+ <button class="btn sec" type="button" id="cancelar-descarga" data-libre>Cancelar</button><button class="btn">Guardar</button></div>
+</form></dialog>
+<dialog id="dlg-gestion"><form class="dlg" id="form-gestion" novalidate>
+ <h2 id="titulo-gestion"></h2>
+ <label>Hora de realizado<input class="in" name="hora" placeholder="HH:MM" maxlength="5" autocomplete="off"></label>
+ <label>Resultado<select name="resultado"></select></label>
+ <label>Vaciados<select name="vaciados"></select></label>
+ <label>Observaciones<textarea class="in" name="observaciones" maxlength="1000"></textarea></label>
+ <div class="acciones descarga-de" id="linea-descarga"><span class="esp" id="texto-descarga"></span><button class="btn sec" type="button" id="ver-descarga"></button></div>
+ <div class="error" id="error-gestion"></div>
+ <div class="acciones"><button class="btn sec borrar" type="button" id="borrar-gestion" data-libre>Eliminar</button><span class="esp"></span>
+ <button class="btn sec" type="button" id="cancelar-gestion" data-libre>Cancelar</button><button class="btn">Guardar</button></div>
 </form></dialog>
 <dialog id="dlg-ok"><form class="dlg confirma" method="dialog">
   <h2>Confirmar</h2><p id="ok-txt"></p>
@@ -366,7 +405,7 @@ function fxFecha(inp, textoVacio = 'dd/mm/aaaa') {
       let celdas = '<i></i>'.repeat(primero);
       for (let d = 1; d <= dias; d++) {
         const f = iso(d);
-        celdas += `<button type="button" class="fx-dia${f === sel ? ' on' : ''}${f === hoy ? ' hoy' : ''}" data-f="${f}"${inp.id==="fecha" && f>hoy ? " disabled":""}>${d}</button>`;
+        celdas += `<button type="button" class="fx-dia${f === sel ? ' on' : ''}${f === hoy ? ' hoy' : ''}" data-f="${f}">${d}</button>`;
       }
       pop.innerHTML = `<div class="fx-mes"><button type="button" class="fx-nav" data-n="-1" aria-label="Mes anterior"${a === 1 && m === 0 ? ' disabled' : ''}>‹</button><b>${FX_MESES[m]} ${a}</b>`
         + `<button type="button" class="fx-nav" data-n="1" aria-label="Mes siguiente">›</button></div>`
@@ -389,7 +428,7 @@ function fxFecha(inp, textoVacio = 'dd/mm/aaaa') {
         if (conHora) { dibujarCal(); fxUbicar(btn, pop); pop.querySelector('.fx-dia.on')?.focus(); }
         else fxCerrar(true);
       } else if (p?.dataset.p === 'borrar') {
-        inp.value = inp.id==='fecha' ? hoy : ''; fxAvisar(inp); fxCerrar(true);
+        inp.value = ''; fxAvisar(inp); fxCerrar(true);
       } else if (p) {
         leerHora(); if (!sel) sel = hoy; guardarFecha(); fxCerrar(true);
       }
@@ -410,18 +449,22 @@ async function leerTodo(consulta){
     if (data.length < 1000) return registros;
   }
 }
-const resultados = ['Vaciado','No se pudo vaciar','No hacía falta'];
-const destinos = ['La Paloma','Burgues','Durán','Géminis','Usina 5 bis'];
+const resultados = ['Vaciado','No se pudo vaciar'];
+const plantas = ['La Paloma','Burgues','Durán','Géminis','Usina 5 bis'];
 const municipios = ['A','B','C','CH','D','E','F','G'];
 const lugares = new Map(), gestiones = new Map(), filas = new Map();
+const descargas = new Map(), filasDescarga = new Map(), jornadas = new Map();
 const tabla = () => COM2.sb.from('ecopuntos_gestiones');
+const turnos = () => COM2.sb.from('ecopuntos_jornadas');
+const viajes = () => COM2.sb.from('ecopuntos_descargas');
 const sitios = () => COM2.sb.from('ecopuntos');
 const clave = g => g.fecha + '/' + g.ecopunto_id;
 const hora = g => g.hora?.slice(0,5) || '';
 const fechaLocal = f => f.split('-').reverse().join('/');
 const orden = (a,b) => municipios.indexOf(a.municipio)-municipios.indexOf(b.municipio)
   || a.lugar.localeCompare(b.lugar,'es') || a.id.localeCompare(b.id);
-let empresas, supervision, fecha = hoy(), vista = 0;
+// fecha = la de la jornada abierta; null si no hay ninguna
+let supervision, admin, fecha = null, vista = 0;
 
 function opciones(s,lista,vacio,valor=s.value){
   s.replaceChildren(new Option(vacio,''));
@@ -443,25 +486,48 @@ function preparar(id,campos,anchos){
   });
   return t.createTBody();
 }
-const dia=preparar('dia',['Municipio','Lugar','Horario','Ecopuntos','Realizado','Resultado','Transportista','Vaciados','Destino final','Observaciones'],[7,16,9,7,10,12,11,8,10,10]);
-const hist=preparar('hist',['Fecha','Realizado','Municipio','Lugar','Resultado','Transportista','Vaciados','Destino final','Observaciones','Cargado por'],[9,8,8,16,11,11,8,9,11,9]);
-const base=preparar('base',['Municipio','Lugar','Dirección','Ecopuntos','Cerrado','Horario','Contacto','Notas'],[8,17,19,8,8,11,13,16]);
+const dia=preparar('dia',['Municipio','Lugar','Horario','Ecopuntos','Realizado','Resultado','Vaciados','Observaciones'],[7,22,12,8,8,15,9,19]);
+const hist=preparar('hist',['Municipio','Lugar','Fecha de realizado','Resultado','Vaciados','Destino final','Hora','Observaciones'],[7,23,13,13,8,10,7,19]);
+const base=preparar('base',['Municipio','Lugar','Dirección','Enlace de ubicación','Cantidad ecopuntos','Predio cerrado','Horario','Contacto','Observaciones'],[7,16,16,9,9,8,10,12,13]);
 function celda(tr,v){
   const td=tr.insertCell();
   td.textContent=v ?? '';
   return td;
 }
+// Solo el enlace largo de Google Maps (el de la barra del navegador) y que marque un punto en Montevideo.
+// Devuelve el motivo si no sirve, o '' si está bien.
+function errorEnlace(v){
+  let u;
+  try{ u=new URL(v) }catch{ return 'Enlace de ubicación: pegá un enlace de Google Maps' }
+  if(/^(maps\.app\.goo\.gl|goo\.gl|g\.co)$/.test(u.hostname)) return 'Ese es el enlace corto. Copiá el largo, el de la barra de arriba del navegador';
+  if(u.protocol!=='https:' || !/^(www\.|maps\.)?google\.com(\.uy)?$/.test(u.hostname) || !/^\/maps(\/|$)/.test(u.pathname))
+    return 'Enlace de ubicación: pegá un enlace de Google Maps';
+  let t=v;
+  try{ t=decodeURIComponent(v) }catch{}
+  const n='(-?\\d+\\.\\d+)', punto=[...t.matchAll(new RegExp('!3d'+n+'!4d'+n,'g'))].pop()
+    || t.match(new RegExp('/maps/(?:place|search)/'+n+',[\\s+]*'+n))
+    || t.match(new RegExp('[?&](?:q|query)='+n+',[\\s+]*'+n))
+    || t.match(new RegExp('/maps/place/[^/]+/@'+n+','+n));
+  if(!punto) return 'Ese enlace no marca un lugar. Tocá el punto en el mapa y copiá de nuevo el enlace';
+  const lat=+punto[1], lng=+punto[2];
+  return lat>-35 && lat<-34.65 && lng>-56.5 && lng<-55.95 ? '' : 'Ese enlace marca un lugar fuera de Montevideo';
+}
 function identificar(td,p){
   const nombre=document.createElement('b'), enlace=document.createElement('a');
   nombre.textContent=p.lugar;
-  enlace.textContent=p.direccion;
-  enlace.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.direccion+', Montevideo');
+  enlace.textContent=p.direccion||'Ver ubicación';
+  // Sin enlace cargado, Maps busca la dirección escrita
+  enlace.href=p.enlace||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.direccion+', Montevideo');
   enlace.target='_blank';
   enlace.rel='noopener';
-  td.replaceChildren(nombre,...(p.direccion?[enlace]:[]));
+  td.replaceChildren(nombre,...(p.direccion||p.enlace?[enlace]:[]));
 }
+// De 0 al total, de a medio: 0 = no hacía falta vaciar; los medios, los que estaban llenos en parte
+const cuantos = (v,total) => String(v).replace('.',',')+' de '+total;
+const cantidades = total => Array.from({length:total*2+1},(_,i)=>[i/2,cuantos(i/2,total)]);
+const completa = g => !!g.resultado && (g.resultado!=='Vaciado' || g.vaciados!=null);
 function color(el,r){
-  el.style.color=['var(--verde)','var(--rojo)','var(--text2)'][resultados.indexOf(r)] || '';
+  el.style.color=['var(--verde)','var(--rojo)'][resultados.indexOf(r)] || '';
 }
 
 // Una cola por lugar y fecha. El borrador tiene prioridad sobre las lecturas remotas.
@@ -471,7 +537,7 @@ function datos(f){
 function cambiar(f,parche){
   Object.assign(f.pendiente,parche);
   pintar(f);
-  contar();
+  ordenar(f.tr);
   guardar(f);
 }
 async function escribir(f,parche){
@@ -529,30 +595,57 @@ async function pendientes(){
   }));
   return [...filas.values()].every(f=>!Object.keys(f.pendiente).length && !f.cola && !f.confirmando && !f.escribiendo);
 }
+// HH:MM. Completa 9:30 y 0930; devuelve '' si está vacía y null si no es una hora válida
+function leerHora(texto){
+  let v=texto.trim();
+  if(/^\d{4}$/.test(v)) v=v.slice(0,2)+':'+v.slice(2);
+  if(v && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(v)) return null;
+  return v.padStart(v ? 5 : 0,'0');
+}
+// Con una hora mal escrita no se puede tocar otra cosa de la zona hasta corregirla o borrarla
+const HORA_MAL='Hora inválida. Tiene que ser HH:MM, por ejemplo 14:30';
+let traba=null;
+function trabar(x,zona){
+  traba={x,zona};
+  x.setAttribute('aria-invalid','true');
+  x.closest('td')?.classList.add('hora-mal');
+}
+function destrabar(x){
+  if(traba?.x===x) traba=null;
+  x.removeAttribute('aria-invalid');
+  x.closest('td')?.classList.remove('hora-mal');
+  if($('toast').textContent===HORA_MAL) $('toast').hidden=true;
+}
+for(const tipo of ['pointerdown','click','focusin']) document.addEventListener(tipo,e=>{
+  if(!traba) return;
+  const {x,zona}=traba;
+  if(!x.isConnected) return destrabar(x);
+  if(e.target===x || !zona.contains(e.target) || e.target.closest('[data-libre]')) return;
+  if(tipo!=='focusin'){ e.preventDefault(); e.stopImmediatePropagation(); }
+  if(tipo==='click') toast(HORA_MAL,true);
+  x.focus();
+},true);
 async function editarHora(f){
-  const x=f.hora, g=datos(f);
-  let v=x.value.trim();
-  if(/^\d{3,4}$/.test(v)) v=v.slice(0,-2)+':'+v.slice(-2);
-  if(v && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(v)){
-    x.setAttribute('aria-invalid','true');
-    toast('Hora inválida',true);
+  const x=f.hora, g=datos(f), v=leerHora(x.value);
+  if(v===null){
+    trabar(x,$('contenido'));
+    toast(HORA_MAL,true);
     return;
   }
-  x.removeAttribute('aria-invalid');
+  destrabar(x);
   f.escribiendo=false;
-  v=v.padStart(v ? 5 : 0,'0');
   x.value=v;
   if(v===hora(g)) return pintar(f);
   if(v) return cambiar(f,{hora:v});
   guardarTexto(f);
   const actual=datos(f);
-  if(actual.resultado || actual.transportista || actual.vaciados!=null || actual.destino || actual.observaciones){
+  if(actual.resultado || actual.vaciados!=null || actual.observaciones){
     f.confirmando=true;
     const acepta=await preguntar('¿Borrar lo cargado en este lugar?','Borrar',true);
     f.confirmando=false;
     if(!acepta){ x.value=hora(datos(f)); return pintar(f); }
   }
-  cambiar(f,{hora:null,resultado:'',transportista:'',vaciados:null,destino:'',observaciones:''});
+  cambiar(f,{hora:null,resultado:'',vaciados:null,observaciones:''});
 }
 function crear(p){
   const tr=document.createElement('tr');
@@ -566,35 +659,29 @@ function crear(p){
   x.className='in';
   x.placeholder='HH:MM';
   x.maxLength=5;
-  x.inputMode='numeric';
   x.setAttribute('aria-label','Realizado');
   x.oninput=()=>{
     f.escribiendo=true;
-    x.removeAttribute('aria-invalid');
+    if(leerHora(x.value)!==null) destrabar(x);
   };
   x.onblur=()=>{if(f.escribiendo) editarHora(f); else pintar(f)};
   x.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();x.blur()}};
-  const ahora=f.ahora=document.createElement('button');
-  ahora.className='btn sec';
-  ahora.textContent='Ahora';
-  ahora.onclick=()=>{x.value=fxAhora().slice(11);editarHora(f)};
-  reloj.append(x,ahora);
-  for(const campo of ['resultado','transportista','vaciados','destino']){
+  reloj.append(x);
+  for(const campo of ['resultado','vaciados']){
     const s=f[campo]=document.createElement('select');
     tr.insertCell().append(s);
-    fxSelect(s,campo==='transportista');
+    fxSelect(s);
     s.onchange=()=>{
       const v=s.value;
       if(campo==='vaciados' && !v) return pintar(f);
       if(campo==='resultado' && v!==datos(f).resultado){
-        cambiar(f,{resultado:v,vaciados:v==='Vaciado'?f.total:null,destino:''});
+        cambiar(f,{resultado:v,vaciados:null});
       }else if(v!==String(datos(f)[campo]??'')){
         cambiar(f,{[campo]:campo==='vaciados'?Number(v):v});
       }
     };
   }
   opciones(f.resultado,resultados,'—');
-  opciones(f.destino,destinos,'—');
   const obs=f.observaciones=document.createElement('input');
   obs.className='in';
   obs.maxLength=1000;
@@ -618,19 +705,14 @@ function pintar(f){
   c[3].textContent=total;
   if(f.total!==total){
     f.total=total;
-    opciones(f.vaciados,Array.from({length:total+1},(_,i)=>[i,i+' de '+total]),'—');
+    opciones(f.vaciados,cantidades(total),'—');
   }
   if(!f.escribiendo && !f.confirmando && document.activeElement!==f.hora) f.hora.value=hora(g);
-  f.ahora.hidden=!!f.hora.value;
   c[5].classList.toggle('falta',listo&&!g.resultado);
-  if(f.empresas!==empresas || f.extra!==g.transportista){
-    f.empresas=empresas;
-    f.extra=g.transportista;
-    opciones(f.transportista,[...new Set([...empresas,g.transportista].filter(Boolean))],'—');
-  }
-  for(const campo of ['resultado','transportista','vaciados','destino']){
+  c[6].classList.toggle('falta',vacio&&g.vaciados==null);
+  for(const campo of ['resultado','vaciados']){
     const s=f[campo];
-    s.disabled=!listo || (!vacio && ['vaciados','destino'].includes(campo));
+    s.disabled=!listo || (!vacio && campo==='vaciados');
     s.value=g[campo]??'';
     fxActualizar(s);
   }
@@ -638,11 +720,53 @@ function pintar(f){
   f.observaciones.disabled=!listo;
   if(f.borrador===undefined && document.activeElement!==f.observaciones) f.observaciones.value=g.observaciones||'';
 }
-function contar(){
-  const visibles=[...filas.values()].filter(f=>!f.tr.hidden);
-  $('avance').textContent='Realizados: '+visibles.filter(f=>datos(f).hora).length+' de '+visibles.length;
+// Lo hecho va arriba, por hora y con las descargas intercaladas; lo que falta queda abajo, por municipio.
+// La fila en la que se está trabajando no se mueve de su lugar en la pantalla.
+let apretado=false, ordenTimer, seguir;
+document.addEventListener('pointerdown',()=>apretado=true,true);
+for(const e of ['pointerup','pointercancel','dragend']) document.addEventListener(e,()=>setTimeout(()=>apretado=false),true);
+function ordenar(ancla){
+  clearTimeout(ordenTimer);
+  if(ancla) seguir=ancla;
+  if(apretado || fxAbierto){ ordenTimer=setTimeout(ordenar,60); return; }
+  ancla=seguir;
+  seguir=null;
+  const trs=[
+    ...[...filas.values()].map(f=>({tr:f.tr,p:lugares.get(f.id),h:hora(datos(f))||'99'})),
+    ...[...filasDescarga].map(([id,tr])=>({tr,h:hora(descargas.get(id))}))
+  ].sort((a,b)=>a.h.localeCompare(b.h) || !a.p-!b.p || (a.p?orden(a.p,b.p):0)).map(x=>x.tr);
+  if(trs.length===dia.rows.length && trs.every((tr,i)=>tr===dia.rows[i])) return;
+  const foco=trs.find(tr=>tr.contains(document.activeElement)), fija=foco||ancla;
+  const antes=fija?.isConnected ? fija.getBoundingClientRect().top : null;
+  if(foco){
+    const k=trs.indexOf(foco);
+    for(const tr of trs.slice(0,k)) dia.insertBefore(tr,foco);
+    dia.append(...trs.slice(k+1));
+  }else dia.append(...trs);
+  if(antes!==null) scrollBy({top:fija.getBoundingClientRect().top-antes,behavior:'instant'});
+}
+function dibujarDescargas(){
+  for(const [id,tr] of filasDescarga) if(descargas.get(id)?.fecha!==fecha){ tr.remove(); filasDescarga.delete(id); }
+  for(const d of descargas.values()){
+    if(d.fecha!==fecha) continue;
+    let tr=filasDescarga.get(d.id);
+    if(!tr){
+      tr=document.createElement('tr');
+      tr.className='descarga editable';
+      tr.tabIndex=0;
+      for(const ancho of [4,1,3]) tr.insertCell().colSpan=ancho;
+      tr.cells[0].append(document.createElement('b'));
+      tr.cells[1].append(document.createElement('span'));
+      tr.onclick=()=>editarDescarga(descargas.get(d.id));
+      tr.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();tr.onclick()}};
+      filasDescarga.set(d.id,tr);
+    }
+    tr.cells[0].firstChild.textContent='Descarga en '+d.planta;
+    tr.cells[1].firstChild.textContent=hora(d);
+  }
 }
 function registro(id){
+  if(!fecha) return;
   const p=lugares.get(id);
   let f=filas.get(id);
   if(!p || (!p.activo && !gestiones.has(fecha+'/'+id) && !f?.cola && !f?.escribiendo && !f?.borrador && !Object.keys(f?.pendiente||{}).length)){
@@ -652,100 +776,198 @@ function registro(id){
   }
   if(!f) f=crear(p);
   pintar(f);
-  f.tr.hidden=!!$('municipio').value && $('municipio').value!==p.municipio;
-  if(f.orden===p.municipio+'/'+p.lugar && f.tr.parentNode) return;
-  f.orden=p.municipio+'/'+p.lugar;
-  const ultimo=dia.lastElementChild;
-  const siguiente=!ultimo || orden(p,lugares.get(ultimo.dataset.id))>=0 ? null :
-    [...dia.rows].find(tr=>tr!==f.tr && orden(p,lugares.get(tr.dataset.id))<0);
-  f.tr.dataset.id=id;
-  if(f.tr.nextElementSibling!==(siguiente||null) || !f.tr.parentNode) dia.insertBefore(f.tr,siguiente||null);
 }
 function dibujarDia(){
-  for(const p of [...lugares.values()].sort(orden)) registro(p.id);
-  contar();
+  if(!fecha) return;
+  for(const id of lugares.keys()) registro(id);
+  dibujarDescargas();
+  ordenar();
 }
-$('municipio').onchange=dibujarDia;
-$('fecha').onchange=async()=>{
-  const v=$('fecha').value;
-  fxCerrar();
-  $('fecha').value=fecha;
-  fxActualizar($('fecha'));
-  if(!v || v>hoy() || v===fecha) return;
-  $('fecha').disabled=true;
-  fxActualizar($('fecha'));
-  dia.inert=true;
-  if(await pendientes()){
-    fecha=v;
-    filas.clear();
-    dia.replaceChildren();
-    dibujarDia();
+// Muestra la jornada abierta. Si no hay, deja crear la de hoy. Una sin cerrar de otro día va primero
+function pintarJornada(){
+  const abierta=[...jornadas.values()].filter(j=>!j.cerrada).sort((a,b)=>a.fecha.localeCompare(b.fecha))[0];
+  const deHoy=jornadas.get(hoy());
+  $('con-jornada').hidden=!abierta;
+  $('sin-jornada').hidden=!!abierta;
+  if(abierta){
+    $('titulo-jornada').textContent=fechaLocal(abierta.fecha);
+    $('atrasada').hidden=abierta.fecha===hoy();
+  }else{
+    $('aviso-jornada').textContent=deHoy?'La jornada de hoy ya está cerrada':'';
+    $('aviso-jornada').hidden=!deHoy;
+    $('crear-jornada').hidden=!!deHoy;
+    $('reabrir-jornada').hidden=!deHoy || !admin;
   }
-  dia.inert=false;
-  $('fecha').disabled=false;
-  $('fecha').value=fecha;
-  fxActualizar($('fecha'));
+  const nueva=abierta?.fecha??null;
+  if(nueva===fecha) return;
+  fecha=nueva;
+  for(const f of filas.values()) clearTimeout(f.timer);
+  filas.clear();
+  filasDescarga.clear();
+  dia.replaceChildren();
+  dibujarDia();
+}
+function recibirJornada(j){
+  revision++;
+  jornadas.set(j.fecha,j);
+  pintarJornada();
+  if(vista===1) historial();
+}
+async function enviarJornada(boton,consulta){
+  boton.disabled=true;
+  try{
+    const {data,error}=await consulta.select().single();
+    if(error) throw error;
+    recibirJornada(data);
+    return true;
+  }catch(e){
+    toast(e.message,true);
+    cargar().catch(()=>{});
+  }finally{ boton.disabled=false }
+}
+$('crear-jornada').onclick=e=>enviarJornada(e.currentTarget,turnos().insert({fecha:hoy()}));
+$('reabrir-jornada').onclick=async e=>{
+  const boton=e.currentTarget;
+  if(await preguntar('¿Reabrir la jornada de hoy?','Reabrir')) enviarJornada(boton,turnos().update({cerrada:null}).eq('fecha',hoy()));
 };
-// Si la página queda abierta de un día para el otro, pasa sola a la fecha nueva
+$('cerrar-jornada').onclick=async e=>{
+  const boton=e.currentTarget, cual=fecha;
+  if(!await pendientes()) return toast('Hay cambios sin guardar. Revisá la conexión y probá de nuevo',true);
+  const lista=[...filas.values()].map(f=>({f,g:datos(f)})), hechas=lista.filter(x=>x.g.hora);
+  const faltan=hechas.filter(x=>!completa(x.g));
+  if(faltan.length){
+    faltan[0].f.tr.scrollIntoView({block:'center'});
+    return toast(faltan.length===1?'Falta completar un lugar: '+lugares.get(faltan[0].f.id).lugar:'Faltan completar '+faltan.length+' lugares',true);
+  }
+  const sinHacer=lista.length-hechas.length, sinDescarga=hechas.filter(x=>x.g.vaciados>0 && !descargaDe(x.g)).length;
+  const texto=['Lugares realizados: '+hechas.length+' de '+lista.length,
+    sinHacer?'Sin visitar: '+sinHacer:'',
+    sinDescarga?'Atención: vaciados sin una descarga posterior: '+sinDescarga:'',
+    '','Después de cerrarla, solo un admin puede corregirla.'].filter((t,i)=>t||i===3).join('\n');
+  if(!await preguntar(texto,'Cerrar jornada') || fecha!==cual) return;
+  if(await enviarJornada(boton,turnos().update({cerrada:new Date().toISOString()}).eq('fecha',cual))) toast('Jornada cerrada');
+};
+// Si la página queda abierta de un día para el otro
 let diaActual=hoy();
 setInterval(()=>{
   const h=hoy();
   if(h===diaActual) return;
-  const seguia=fecha===diaActual;
-  if(seguia && (filas.size===0 || dia.contains(document.activeElement) || $('fecha').disabled)) return;
   if($('hasta').value===diaActual){ $('hasta').value=h; fxActualizar($('hasta')); }
   diaActual=h;
-  if(seguia){ $('fecha').value=h; $('fecha').onchange(); }
+  pintarJornada();
 },30000);
 function filtrado(){
   return [...gestiones.values()].filter(g=>{
     const p=lugares.get(g.ecopunto_id);
-    return p && g.hora && (!$('desde').value || g.fecha>=$('desde').value)
+    return p && g.hora && jornadas.get(g.fecha)?.cerrada && (!$('desde').value || g.fecha>=$('desde').value)
       && (!$('hasta').value || g.fecha<=$('hasta').value)
       && (!$('mh').value || p.municipio===$('mh').value)
-      && (!$('lh').value || p.id===$('lh').value)
-      && (!$('rh').value || g.resultado===$('rh').value);
+      && (!$('lh').value || p.id===$('lh').value);
   }).sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.hora.localeCompare(a.hora)||a.id.localeCompare(b.id));
 }
-function valores(g,excel=false){
+// Con 0 vaciados no hay nada que descargar. Lo demás va a la primera descarga de ese día que sea a la misma hora o después
+function descargaDe(g){
+  if(!(g.vaciados>0)) return;
+  return [...descargas.values()].filter(d=>d.fecha===g.fecha && hora(d)>=hora(g))
+    .sort((a,b)=>a.hora.localeCompare(b.hora)||a.id.localeCompare(b.id))[0];
+}
+function valores(g){
+  const d=descargaDe(g);
   const p=lugares.get(g.ecopunto_id);
-  return [excel?new Date(g.fecha+'T00:00:00'):fechaLocal(g.fecha),hora(g),p.municipio,p.lugar,
-    ...(excel?[p.direccion]:[]),g.resultado,g.transportista,
-    ...(excel?[g.vaciados,g.total]:[g.vaciados==null?'':g.vaciados+' de '+g.total]),
-    g.destino,g.observaciones,g.modificado_nombre.trim()||g.creado_nombre];
+  return [p.municipio,p.lugar,fechaLocal(g.fecha)+' '+hora(g),g.resultado,
+    g.vaciados==null?'':cuantos(g.vaciados,g.total),
+    d?.planta,d?hora(d):'',g.observaciones];
 }
 function historial(){
   hist.replaceChildren();
   for(const g of filtrado()){
     const tr=hist.insertRow();
     valores(g).forEach(v=>celda(tr,v));
-    identificar(tr.cells[3],lugares.get(g.ecopunto_id));
-    color(tr.cells[4],g.resultado);
+    identificar(tr.cells[1],lugares.get(g.ecopunto_id));
+    color(tr.cells[3],g.resultado);
+    if(admin){
+      tr.classList.add('editable');
+      tr.tabIndex=0;
+      tr.onclick=e=>{if(!e.target.closest('a')) editarGestion(g)};
+      tr.onkeydown=e=>{if(e.key==='Enter' && e.target===tr){e.preventDefault();editarGestion(g)}};
+    }
   }
 }
-let biblioteca;
-$('excel').onclick=async()=>{
-  $('excel').disabled=true;
+// Corregir o eliminar una fila del historial: solo admin (la base también lo exige)
+const formGestion=$('form-gestion'), cg=formGestion.elements;
+let gestionAbierta;
+function vaciadosGestion(){
+  cg.vaciados.disabled=cg.resultado.value!=='Vaciado';
+  if(cg.vaciados.disabled) cg.vaciados.value='';
+  fxActualizar(cg.vaciados);
+}
+function lineaDescarga(){
+  const g=gestionAbierta, d=g && descargaDe(g);
+  $('linea-descarga').hidden=!(g?.vaciados>0);
+  $('texto-descarga').textContent=d?'Descarga en '+d.planta+' a las '+hora(d):'Sin descarga';
+  $('ver-descarga').textContent=d?'Editar descarga':'Agregar descarga';
+  $('ver-descarga').onclick=()=>editarDescarga(d,g.fecha);
+}
+function editarGestion(g){
+  gestionAbierta=g;
+  $('titulo-gestion').textContent=lugares.get(g.ecopunto_id).lugar+' · '+fechaLocal(g.fecha);
+  $('error-gestion').textContent='';
+  opciones(cg.vaciados,cantidades(g.total),'—');
+  cg.hora.value=hora(g);
+  cg.resultado.value=g.resultado;
+  cg.vaciados.value=g.vaciados??'';
+  cg.observaciones.value=g.observaciones;
+  destrabar(cg.hora);
+  fxActualizar(cg.resultado);
+  vaciadosGestion();
+  lineaDescarga();
+  $('dlg-gestion').showModal();
+}
+async function enviarGestion(consulta,borrada){
+  formGestion.inert=true;
   try{
-    biblioteca??=new Promise((resolve,reject)=>{
-      const s=document.createElement('script');
-      s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-      s.onload=resolve;
-      s.onerror=reject;
-      document.head.append(s);
-    });
-    await biblioteca;
-    const libro=XLSX.utils.book_new();
-    const titulos=['Fecha','Realizado','Municipio','Lugar','Dirección','Resultado','Transportista','Vaciados','Ecopuntos','Destino final','Observaciones','Cargado por'];
-    const hoja=XLSX.utils.aoa_to_sheet([titulos,...filtrado().map(g=>valores(g,true))],{dateNF:'dd/mm/yyyy'});
-    hoja['!cols']=[14,12,12,32,38,22,24,12,12,20,45,24].map(wch=>({wch}));
-    XLSX.utils.book_append_sheet(libro,hoja,'Historial de vaciados');
-    XLSX.writeFile(libro,'Ecopuntos.xlsx');
-  }catch{
-    biblioteca=null;
-    toast('No se pudo descargar el Excel',true);
-  }finally{ $('excel').disabled=false }
+    const {data,error}=await consulta.select().single();
+    if(error) throw error;
+    $('dlg-gestion').close();
+    if(borrada) evento({eventType:'DELETE',old:{id:borrada}});
+    else recibir(data);
+  }catch(e){ $('error-gestion').textContent='No se pudo guardar. '+e.message }
+  finally{formGestion.inert=false}
+}
+cg.resultado.onchange=vaciadosGestion;
+formGestion.onsubmit=e=>{
+  e.preventDefault();
+  const h=leerHora(cg.hora.value), v={resultado:cg.resultado.value,vaciados:cg.vaciados.value?Number(cg.vaciados.value):null,observaciones:cg.observaciones.value.trim()};
+  if(!h || !completa(v)){
+    if(!h) cg.hora.setAttribute('aria-invalid','true');
+    if(!v.resultado) cg.resultado.nextElementSibling.setAttribute('aria-invalid','true');
+    else if(!completa(v)) cg.vaciados.nextElementSibling.setAttribute('aria-invalid','true');
+    $('error-gestion').textContent=h===null?HORA_MAL:'Completá los campos marcados';
+    return;
+  }
+  enviarGestion(tabla().update({...v,hora:h}).eq('id',gestionAbierta.id));
 };
+$('borrar-gestion').onclick=async()=>{
+  const id=gestionAbierta.id;
+  if(await preguntar('¿Eliminar esta fila del historial? No se puede deshacer.','Eliminar',true)) enviarGestion(tabla().delete().eq('id',id),id);
+};
+$('cancelar-gestion').onclick=()=>$('dlg-gestion').close();
+$('dlg-gestion').onclose=()=>{destrabar(cg.hora);fxCerrar();gestionAbierta=null};
+// Hora de los formularios: mientras esté mal escrita no deja tocar otro campo
+function horaEstricta(x,zona,aviso){
+  x.oninput=()=>{
+    if(leerHora(x.value)===null) return;
+    destrabar(x);
+    aviso.textContent='';
+  };
+  x.onblur=()=>{
+    const v=leerHora(x.value);
+    if(v!==null){ x.value=v; return; }
+    trabar(x,zona);
+    aviso.textContent=HORA_MAL;
+  };
+}
+horaEstricta(cg.hora,formGestion,$('error-gestion'));
 function listado(){
   const q=sinTildes($('buscar').value.trim());
   const lista=[...lugares.values()].filter(p=>
@@ -755,7 +977,16 @@ function listado(){
   for(const p of lista){
     const tr=base.insertRow();
     tr.classList.toggle('baja',!p.activo);
-    for(const v of [p.municipio,p.lugar,p.direccion,p.cantidad,p.cerrado==null?'—':p.cerrado?'Sí':'No',p.horario,p.contacto,p.notas]) celda(tr,v);
+    for(const v of [p.municipio,p.lugar,p.direccion,'Falta',p.cantidad,p.cerrado==null?'—':p.cerrado?'Sí':'No',p.horario,p.contacto,p.notas]) celda(tr,v);
+    if(p.enlace){
+      const a=document.createElement('a');
+      a.textContent='Ver ubicación';
+      a.href=p.enlace;
+      a.target='_blank';
+      a.rel='noopener';
+      a.onclick=a.onkeydown=e=>e.stopPropagation();
+      tr.cells[3].replaceChildren(a);
+    }else tr.cells[3].style.color='var(--rojo)';
     if(supervision){
       tr.classList.add('editable');
       tr.tabIndex=0;
@@ -772,7 +1003,11 @@ function editar(p){
   $('errorForm').textContent='';
   $('encabezado').textContent=p?'Editar':'Agregar';
   for(const el of campos){
-    if(el.name) el.value=p?.[el.name]??(el.name==='cantidad'?1:'');
+    if(!el.name) continue;
+    el.value=p?.[el.name]??'';
+    // Un edificio nuevo va completo; en los que ya están faltan datos de la planilla y se pueden ir completando
+    el.required=!p || ['municipio','lugar','cantidad'].includes(el.name);
+    el.removeAttribute('aria-invalid');
   }
   fxActualizar(campos.municipio,campos.cerrado);
   $('estado').hidden=!p;
@@ -785,8 +1020,14 @@ function editar(p){
     e.preventDefault();
     const datos=Object.fromEntries(new FormData(form));
     for(const k in datos) datos[k]=datos[k].trim();
-    if(!datos.lugar){
-      $('errorForm').textContent='Completá el lugar';
+    const vacios=[...campos].filter(el=>el.name && el.required && !el.value.trim());
+    const malEnlace=datos.enlace?errorEnlace(datos.enlace):'';
+    const mal=[...campos].filter(el=>el.name && (!el.checkValidity() || vacios.includes(el) || (el===campos.enlace && malEnlace)));
+    for(const el of mal) el.setAttribute('aria-invalid','true');
+    if(mal.length){
+      $('errorForm').textContent=vacios.length?(p?'Completá los campos marcados':'Completá todos los campos'):malEnlace||'Cantidad ecopuntos: un número entero de 1 a 50';
+      if(!mal[0].hidden) mal[0].focus();
+      $('errorForm').scrollIntoView({block:'nearest'});
       return;
     }
     datos.cantidad=Number(datos.cantidad);
@@ -808,16 +1049,77 @@ async function guardarLugar(p,datos){
   }catch(e){ $('errorForm').textContent=e.message }
   finally{form.inert=false}
 }
+form.addEventListener('input',e=>e.target.removeAttribute('aria-invalid'));
 $('cancelar').onclick=()=>$('editor').close();
 $('editor').onclose=()=>fxCerrar();
 $('agregar').onclick=()=>editar();
 $('buscar').oninput=listado;
 $('mb').onchange=listado;
-for(const id of ['desde','hasta','mh','lh','rh']) $(id).onchange=historial;
+for(const id of ['desde','hasta','mh','lh']) $(id).onchange=historial;
+const formDescarga=$('form-descarga'), {planta,hora:horaDescarga}=formDescarga.elements;
+function editarDescarga(d,dia=fecha){
+  $('titulo-descarga').textContent=d?'Editar descarga':'Agregar descarga';
+  $('error-descarga').textContent='';
+  planta.value=d?.planta??'';
+  horaDescarga.value=d?hora(d):'';
+  destrabar(horaDescarga);
+  fxActualizar(planta);
+  $('borrar-descarga').hidden=!d;
+  $('borrar-descarga').onclick=async()=>{
+    if(await preguntar('¿Eliminar esta descarga?','Eliminar',true)) enviarDescarga(viajes().delete().eq('id',d.id),d.id);
+  };
+  formDescarga.onsubmit=e=>{
+    e.preventDefault();
+    const h=leerHora(horaDescarga.value);
+    if(!planta.value) planta.nextElementSibling.setAttribute('aria-invalid','true');
+    if(!h) horaDescarga.setAttribute('aria-invalid','true');
+    if(!planta.value || !h){
+      $('error-descarga').textContent=h===null?HORA_MAL:'Completá todos los campos';
+      (planta.value?horaDescarga:planta.nextElementSibling).focus();
+      return;
+    }
+    const v={planta:planta.value,hora:h};
+    enviarDescarga(d?viajes().update(v).eq('id',d.id):viajes().insert({...v,fecha:dia}));
+  };
+  $('dlg-descarga').showModal();
+}
+async function enviarDescarga(consulta,borrada){
+  formDescarga.inert=true;
+  try{
+    const {data,error}=await consulta.select().single();
+    if(error) throw error;
+    $('dlg-descarga').close();
+    if(borrada) return quitarDescarga(borrada);
+    recibirDescarga(data);
+    filasDescarga.get(data.id)?.scrollIntoView({block:'center'});
+  }catch(e){ $('error-descarga').textContent='No se pudo guardar. '+e.message }
+  finally{formDescarga.inert=false}
+}
+function recibirDescarga(d){
+  revision++;
+  const previo=descargas.get(d.id);
+  if(previo && (previo.modificado||previo.creado)>(d.modificado||d.creado)) return;
+  descargas.set(d.id,d);
+  if(gestionAbierta) lineaDescarga();
+  dibujarDescargas();
+  ordenar();
+  if(vista===1) historial();
+}
+function quitarDescarga(id){
+  revision++;
+  descargas.delete(id);
+  if(gestionAbierta) lineaDescarga();
+  dibujarDescargas();
+  if(vista===1) historial();
+}
+horaEstricta(horaDescarga,formDescarga,$('error-descarga'));
+$('cancelar-descarga').onclick=()=>$('dlg-descarga').close();
+$('dlg-descarga').onclose=()=>{destrabar(horaDescarga);fxCerrar()};
+$('descargar').onclick=()=>editarDescarga();
 function filtros(){
   const lista=[...lugares.values()].sort(orden);
   const usados=municipios.filter(m=>lista.some(p=>p.municipio===m));
-  for(const id of ['municipio','mh','mb']) opciones($(id),usados,'Todos');
+  for(const id of ['mh','mb']) opciones($(id),usados,'Todos');
   // Hay lugares con el mismo nombre (TATA, Parque de la Amistad): se distinguen por la dirección
   const repetido=p=>lista.filter(o=>o.lugar===p.lugar).length>1;
   opciones($('lh'),lista.map(p=>[p.id,p.lugar+(repetido(p)&&p.direccion?' · '+p.direccion:'')]),'Todos');
@@ -837,7 +1139,7 @@ function recibir(g){
   gestiones.set(k,g);
   if(g.fecha===fecha){
     registro(g.ecopunto_id);
-    contar();
+    ordenar();
   }
   if(vista===1) historial();
 }
@@ -848,7 +1150,7 @@ function actualizarLugar(p){
   lugares.set(p.id,p);
   filtros();
   registro(p.id);
-  contar();
+  ordenar();
   if(vista===1) historial();
   if(vista===2) listado();
 }
@@ -864,7 +1166,7 @@ function evento({eventType,new:g,old}){
     for(const [k,r] of gestiones){
       if(r.id!==old.id) continue;
       gestiones.delete(k);
-      if(r.fecha===fecha){registro(r.ecopunto_id);contar()}
+      if(r.fecha===fecha){registro(r.ecopunto_id);ordenar()}
       if(vista===1) historial();
       break;
     }
@@ -877,21 +1179,26 @@ function evento({eventType,new:g,old}){
 let lectura=0, revision=0;
 async function cargar(){
   const turno=++lectura, inicioLectura=revision;
-  const [ps,gs,ts]=await Promise.all([
+  const [ps,gs,ds,js]=await Promise.all([
     leerTodo(()=>sitios().select('*').order('id')),
     leerTodo(()=>tabla().select('*').order('fecha',{ascending:false}).order('id')),
-    leerTodo(()=>COM2.sb.from('reclamos_transportistas').select('nombre').order('nombre'))
+    leerTodo(()=>viajes().select('*').order('fecha',{ascending:false}).order('id')),
+    leerTodo(()=>turnos().select('*').order('fecha',{ascending:false}))
   ]);
   if(turno!==lectura) return;
   // Si hubo cambios durante la paginación, la lectura ya no es consistente.
   if(revision!==inicioLectura) return cargar();
-  empresas=ts.map(t=>t.nombre);
   lugares.clear();
   gestiones.clear();
+  descargas.clear();
+  jornadas.clear();
   for(const p of ps) lugares.set(p.id,p);
   for(const g of gs) gestiones.set(clave(g),g);
+  for(const d of ds) descargas.set(d.id,d);
+  for(const j of js) jornadas.set(j.fecha,j);
   filtros();
   for(const id of filas.keys()) if(!lugares.has(id)){ filas.get(id).tr.remove(); filas.delete(id); }
+  pintarJornada();
   dibujarDia();
   if(vista===1) historial();
   if(vista===2) listado();
@@ -909,12 +1216,17 @@ async function iniciar(){
           lugares.delete(e.old.id);
           registro(e.old.id);
           filtros();
-          contar();
+          ordenar();
           if(vista===2) listado();
           if(vista===1) historial();
         }else actualizarLugar(e.new);
       })
       .on('postgres_changes',{event:'*',schema:'public',table:'ecopuntos_gestiones'},evento)
+      .on('postgres_changes',{event:'*',schema:'public',table:'ecopuntos_descargas'},e=>
+        e.eventType==='DELETE'?quitarDescarga(e.old.id):recibirDescarga(e.new))
+      .on('postgres_changes',{event:'*',schema:'public',table:'ecopuntos_jornadas'},e=>{
+        if(e.eventType!=='DELETE') recibirJornada(e.new);
+      })
       .subscribe(estado=>{
         if(estado==='SUBSCRIBED') cargar().catch(e=>toast(e.message,true));
       });
@@ -923,16 +1235,21 @@ async function iniciar(){
 COM2.acceso({roles:[...COM2.ROLES_SUPERVISION,'operador']}).then(yo=>{
   if(!yo) return;
   supervision=COM2.ROLES_SUPERVISION.includes(yo.rol);
+  admin=yo.rol==='admin';
   $('agregar').hidden=!supervision;
-  const inicio=new Date(fecha+'T12:00:00Z');
+  const inicio=new Date(hoy()+'T12:00:00Z');
   inicio.setUTCDate(inicio.getUTCDate()-29);
   $('desde').value=inicio.toISOString().slice(0,10);
-  $('hasta').value=$('fecha').value=fecha;
-  for(const id of ['desde','hasta','fecha']) fxFecha($(id));
-  for(const id of ['municipio','mh','mb','rh','lh']) fxSelect($(id),id==='lh');
-  opciones($('rh'),resultados,'Todos');
+  $('hasta').value=hoy();
+  for(const id of ['desde','hasta']) fxFecha($(id));
+  for(const id of ['mh','mb','lh']) fxSelect($(id),id==='lh');
   opciones(campos.municipio,municipios,'—');
   opciones(campos.cerrado,[['true','Sí'],['false','No']],'—');
+  opciones(planta,plantas,'—');
+  fxSelect(planta);
+  opciones(cg.resultado,resultados,'—');
+  fxSelect(cg.resultado);
+  fxSelect(cg.vaciados);
   fxSelect(campos.municipio);
   fxSelect(campos.cerrado);
   iniciar();
