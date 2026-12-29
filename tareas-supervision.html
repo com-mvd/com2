@@ -535,7 +535,7 @@ body:has(.daily) .barra .com2-der .nombre,
   <div class="service-filters" id="servicios" role="group" aria-label="Filtrar por servicio"></div>
   <form class="asignar-panel" id="asignar-panel" hidden>
     <label>Asignar todo<select class="sel" id="asignar-servicio"></select></label>
-    <label>Asignar a<select class="sel" id="asignar-persona"></select></label>
+    <label>Turno<select class="sel" id="asignar-turno"></select></label><label>Asignar a<select class="sel" id="asignar-persona"></select></label>
     <p class="asignar-nota" id="asignar-nota" role="status"></p>
     <button type="submit" class="btn" id="asignar-ok">Asignar</button>
   </form>
@@ -832,14 +832,16 @@ $('rows').addEventListener('input',e=>{if(e.target.dataset.field==='observacione
 $('rows').addEventListener('click',e=>{if(!puedeEditar()&&e.target.closest('summary'))e.preventDefault()},true);
 $('rows').addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open&&!puedeEditar()){e.target.open=false;return}if(e.target.tagName==='DETAILS'&&e.target.open){document.querySelectorAll('details[open]').forEach(d=>{if(d!==e.target)d.open=false});const box=e.target.querySelector('.choices'),r=e.target.querySelector('summary').getBoundingClientRect(),h=Math.min(300,innerHeight-32),below=innerHeight-r.bottom;const width=Math.min(e.target.matches('.state-picker')?152:320,innerWidth-32);box.style.width=width+'px';box.style.left=Math.max(16,Math.min(r.left,innerWidth-width-16))+'px';box.style.maxHeight=Math.max(100,Math.min(h,below>150?below-16:r.top-16))+'px';box.style.top=below>150?r.bottom+6+'px':Math.max(16,r.top-Math.min(h,r.top-16)-6)+'px'}},true);
 document.addEventListener('click',e=>{if(!e.target.closest('.who'))document.querySelectorAll('.who[open]').forEach(d=>d.open=false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.who[open]').forEach(d=>d.open=false)});window.addEventListener('resize',()=>{document.querySelectorAll('.who[open]').forEach(d=>d.open=false);$('rows').querySelectorAll('textarea.in').forEach(autoAlto)});
-// ── Asignar todo un servicio a un supervisor (29/12, a pedido): toma todas las tareas de ese servicio en la jornada
-// que se está viendo, de los tres turnos, y reemplaza el supervisor que tuvieran. Va en un solo cambio a la base.
+// ── Asignar todo un servicio a un supervisor (29/12, a pedido): toma las tareas de ese servicio y turno en la jornada
+// que se está viendo y reemplaza el supervisor que tuvieran. Va en un solo cambio a la base.
 let asignando=false;
+const TURNOS=['NOCTURNO','MATUTINO','VESPERTINO'],camposAsignar=['asignar-servicio','asignar-turno','asignar-persona'];
 function notaAsignar(texto='',clase=''){$('asignar-nota').textContent=texto;$('asignar-nota').className='asignar-nota '+clase}
 function pintarAsignar(){
-  const grupo=$('asignar-servicio').value,persona=$('asignar-persona').value;
-  $('asignar-ok').disabled=asignando||!persona||!(days[selectedDate]||[]).some(t=>t.grupo===grupo);
-  notaAsignar();
+  const [grupo,turno,persona]=camposAsignar.map(id=>$(id).value);
+  const hay=(days[selectedDate]||[]).some(t=>t.grupo===grupo&&t.turno===turno);
+  $('asignar-ok').disabled=asignando||!persona||!hay;
+  notaAsignar(grupo&&turno&&!hay?'Ese servicio no tiene tareas en ese turno.':'');
 }
 function abrirAsignar(abrir){
   if(abrir&&!puedeEditar())return;
@@ -850,26 +852,27 @@ function abrirAsignar(abrir){
 function initAsignar(){
   const opciones=lista=>'<option value="">Elegir</option>'+lista.map(x=>`<option>${esc(x)}</option>`).join('');
   $('asignar-servicio').innerHTML=opciones(GROUPS);
+  $('asignar-turno').innerHTML='<option value="">Elegir</option>'+TURNOS.map(t=>`<option value="${t}">${t[0]+t.slice(1).toLowerCase()}</option>`).join('');
   $('asignar-persona').innerHTML=opciones(people);
   $('asignar-btn').onclick=()=>abrirAsignar($('asignar-panel').hidden);
-  $('asignar-servicio').onchange=$('asignar-persona').onchange=pintarAsignar;
+  for(const id of camposAsignar)$(id).onchange=pintarAsignar;
   $('asignar-panel').onsubmit=asignarServicio;
   document.addEventListener('click',e=>{if(!e.target.closest('#asignar-panel,#asignar-btn'))abrirAsignar(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('asignar-panel').hidden){abrirAsignar(false);$('asignar-btn').focus()}});
 }
 async function asignarServicio(event){
   event.preventDefault();
-  const fecha=selectedDate,grupo=$('asignar-servicio').value,persona=$('asignar-persona').value;
-  if(asignando||!grupo||!persona||!puedeEditar(fecha))return;
+  const fecha=selectedDate,[grupo,turno,persona]=camposAsignar.map(id=>$(id).value);
+  if(asignando||!grupo||!turno||!persona||!puedeEditar(fecha))return;
   asignando=true;
-  $('asignar-ok').disabled=$('asignar-servicio').disabled=$('asignar-persona').disabled=true;
+  for(const id of ['asignar-ok',...camposAsignar])$(id).disabled=true;
   notaAsignar('Asignando…');
   let texto,clase;
   try{
     // Un cambio suelto de supervisor que se esté guardando termina antes, para que no pise a este.
     while([...guardados.values()].some(p=>p.fecha===fecha&&p.campo==='supervisor'))await new Promise(r=>setTimeout(r,100));
     const {data,error}=await COM2.sb.from('supervision_jornadas').update({supervisor:persona})
-      .eq('fecha',fecha).eq('grupo',grupo).select('tarea_id');
+      .eq('fecha',fecha).eq('grupo',grupo).eq('turno',turno).select('tarea_id');
     if(error)throw error;
     if(!data.length)throw new Error('No se asignó ninguna tarea.');
     const carga=cargas.get(fecha);
@@ -881,7 +884,7 @@ async function asignarServicio(event){
     $('asignar-servicio').value='';
   }catch(e){texto=mensajeError(e);clase='mal'}
   asignando=false;
-  $('asignar-servicio').disabled=$('asignar-persona').disabled=false;
+  for(const id of camposAsignar)$(id).disabled=false;
   pintarAsignar();
   notaAsignar(texto,clase);
 }
