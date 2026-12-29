@@ -509,13 +509,37 @@ body:has(.daily) .barra .com2-der .nombre,
 .daily.solo-lectura .tabla summary{cursor:default}
 .daily.solo-lectura .tabla .who summary::after{display:none}
 .daily.solo-lectura .tabla textarea.in{cursor:default}
+/* 29/12, a pedido: botón ⋮ a la izquierda de los servicios, para asignar todo un servicio a un supervisor */
+.daily .service-row{position:relative;display:flex;align-items:flex-start;gap:8px;width:min(100%,940px);align-self:center}
+.daily .service-row .service-filters{flex:1;width:auto;min-width:0;gap:7px}@media(min-width:561px){.daily .service-row .service-filter{padding-inline:7px;min-width:96px}}
+.daily .asignar-btn{flex:none;display:grid;place-items:center;width:30px;height:38px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text2);box-shadow:var(--shadow);cursor:pointer}
+.daily .asignar-btn svg{width:16px;height:16px;fill:currentColor}
+.daily .asignar-btn:hover,.daily .asignar-btn[aria-expanded="true"]{border-color:var(--azul);color:var(--text)}
+.daily .asignar-btn:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+.daily .asignar-panel{position:absolute;left:0;top:46px;z-index:1100;width:min(290px,100%);display:grid;gap:10px;padding:14px;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.25)}
+.daily .asignar-panel label{display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--text2)}
+.daily .asignar-panel .sel{font-size:13.5px;font-weight:400;padding:8px 10px;color:var(--text)}
+.daily .asignar-nota{font-size:12px;line-height:1.4;color:var(--text2)}
+.daily .asignar-nota:empty{display:none}
+.daily .asignar-nota.mal{color:var(--rojo)}.daily .asignar-nota.bien{color:var(--verde)}
+.daily .asignar-panel .btn{font-size:14px;padding:9px 14px}
+@media(max-width:560px){.daily .asignar-btn{height:40px}}
 </style></head><body><header class="barra"><a class="com2-marca com2-volver" href="./" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Volver</span></a><div class="barra-in"><div class="titulo"><h1>Tareas de supervisión</h1></div></div></header><div class="com2-carga" id="com2-carga"><div class="com2-rueda"></div><div class="com2-carga-t">Cargando información</div></div><main class="wrap daily" id="contenido" hidden><div class="day-filters">
   <div class="kpi date-card">
     <label class="kpi-t" for="fecha">Fecha</label>
     <input class="in num" type="date" id="fecha">
   </div>
   <div class="kpis" id="kpis" role="group" aria-label="Filtrar por estado"></div>
-</div><p class="daily-save-status" id="save-status" role="status"></p><div class="service-filters" id="servicios" role="group" aria-label="Filtrar por servicio"></div><section class="card"><div class="table-scroll"><div class="tabla-wrap"><table class="tabla"><colgroup><col class="col-hora"><col class="col-tarea"><col class="col-detalle"><col class="col-supervisor"><col class="col-estado"><col class="col-obs"></colgroup><thead><tr><th>Horario</th><th>Tarea</th><th>Detalle</th><th>Supervisor</th><th>Estado</th><th>Observaciones</th></tr></thead><tbody id="rows"></tbody></table></div></div><p id="empty" class="empty" hidden>No hay tareas con estos filtros.</p></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="assets/comun.js?v=202611171900"></script><script src="assets/acceso.js"></script><script>
+</div><p class="daily-save-status" id="save-status" role="status"></p><div class="service-row" id="asignar">
+  <button type="button" class="asignar-btn" id="asignar-btn" aria-label="Asignar un servicio a un supervisor" aria-expanded="false" aria-controls="asignar-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+  <div class="service-filters" id="servicios" role="group" aria-label="Filtrar por servicio"></div>
+  <form class="asignar-panel" id="asignar-panel" hidden>
+    <label>Asignar todo<select class="sel" id="asignar-servicio"></select></label>
+    <label>Asignar a<select class="sel" id="asignar-persona"></select></label>
+    <p class="asignar-nota" id="asignar-nota" role="status"></p>
+    <button type="submit" class="btn" id="asignar-ok">Asignar</button>
+  </form>
+</div><section class="card"><div class="table-scroll"><div class="tabla-wrap"><table class="tabla"><colgroup><col class="col-hora"><col class="col-tarea"><col class="col-detalle"><col class="col-supervisor"><col class="col-estado"><col class="col-obs"></colgroup><thead><tr><th>Horario</th><th>Tarea</th><th>Detalle</th><th>Supervisor</th><th>Estado</th><th>Observaciones</th></tr></thead><tbody id="rows"></tbody></table></div></div><p id="empty" class="empty" hidden>No hay tareas con estos filtros.</p></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="assets/comun.js?v=202611171900"></script><script src="assets/acceso.js"></script><script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GROUPS=['Generales','Gestión','Reclamos y Zona Limpia','Tareas especiales','Agenda','Bolsones'];
 const days=Object.create(null),guardados=new Map(),erroresDia=Object.create(null),cargas=new Map();
@@ -778,7 +802,7 @@ $('rows').addEventListener('click',event=>{
   renderStats();
 });
 
-function render(){renderPendiente=false;const ro=!puedeEditar();$('contenido').classList.toggle('solo-lectura',ro);mostrarEstado();const arr=(days[selectedDate]||[]).filter(t=>matchesService(t)&&matchesStatus(t));let shift=null, previousHour=null;
+function render(){renderPendiente=false;const ro=!puedeEditar();$('contenido').classList.toggle('solo-lectura',ro);$('asignar-btn').hidden=ro;mostrarEstado();const arr=(days[selectedDate]||[]).filter(t=>matchesService(t)&&matchesStatus(t));let shift=null, previousHour=null;
 $('rows').innerHTML=arr.map(t=>{
   const newShift=shift!==t.turno;
   const horario=String(t.hora ?? '').trim();
@@ -808,7 +832,61 @@ $('rows').addEventListener('input',e=>{if(e.target.dataset.field==='observacione
 $('rows').addEventListener('click',e=>{if(!puedeEditar()&&e.target.closest('summary'))e.preventDefault()},true);
 $('rows').addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open&&!puedeEditar()){e.target.open=false;return}if(e.target.tagName==='DETAILS'&&e.target.open){document.querySelectorAll('details[open]').forEach(d=>{if(d!==e.target)d.open=false});const box=e.target.querySelector('.choices'),r=e.target.querySelector('summary').getBoundingClientRect(),h=Math.min(300,innerHeight-32),below=innerHeight-r.bottom;const width=Math.min(e.target.matches('.state-picker')?152:320,innerWidth-32);box.style.width=width+'px';box.style.left=Math.max(16,Math.min(r.left,innerWidth-width-16))+'px';box.style.maxHeight=Math.max(100,Math.min(h,below>150?below-16:r.top-16))+'px';box.style.top=below>150?r.bottom+6+'px':Math.max(16,r.top-Math.min(h,r.top-16)-6)+'px'}},true);
 document.addEventListener('click',e=>{if(!e.target.closest('.who'))document.querySelectorAll('.who[open]').forEach(d=>d.open=false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.who[open]').forEach(d=>d.open=false)});window.addEventListener('resize',()=>{document.querySelectorAll('.who[open]').forEach(d=>d.open=false);$('rows').querySelectorAll('textarea.in').forEach(autoAlto)});
+// ── Asignar todo un servicio a un supervisor (29/12, a pedido): toma todas las tareas de ese servicio en la jornada
+// que se está viendo, de los tres turnos, y reemplaza el supervisor que tuvieran. Va en un solo cambio a la base.
+let asignando=false;
+function notaAsignar(texto='',clase=''){$('asignar-nota').textContent=texto;$('asignar-nota').className='asignar-nota '+clase}
+function pintarAsignar(){
+  const grupo=$('asignar-servicio').value,persona=$('asignar-persona').value;
+  $('asignar-ok').disabled=asignando||!persona||!(days[selectedDate]||[]).some(t=>t.grupo===grupo);
+  notaAsignar();
+}
+function abrirAsignar(abrir){
+  if(abrir&&!puedeEditar())return;
+  $('asignar-panel').hidden=!abrir;
+  $('asignar-btn').setAttribute('aria-expanded',String(abrir));
+  if(abrir)pintarAsignar();
+}
+function initAsignar(){
+  const opciones=lista=>'<option value="">Elegir</option>'+lista.map(x=>`<option>${esc(x)}</option>`).join('');
+  $('asignar-servicio').innerHTML=opciones(GROUPS);
+  $('asignar-persona').innerHTML=opciones(people);
+  $('asignar-btn').onclick=()=>abrirAsignar($('asignar-panel').hidden);
+  $('asignar-servicio').onchange=$('asignar-persona').onchange=pintarAsignar;
+  $('asignar-panel').onsubmit=asignarServicio;
+  document.addEventListener('click',e=>{if(!e.target.closest('#asignar-panel,#asignar-btn'))abrirAsignar(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('asignar-panel').hidden){abrirAsignar(false);$('asignar-btn').focus()}});
+}
+async function asignarServicio(event){
+  event.preventDefault();
+  const fecha=selectedDate,grupo=$('asignar-servicio').value,persona=$('asignar-persona').value;
+  if(asignando||!grupo||!persona||!puedeEditar(fecha))return;
+  asignando=true;
+  $('asignar-ok').disabled=$('asignar-servicio').disabled=$('asignar-persona').disabled=true;
+  notaAsignar('Asignando…');
+  let texto,clase;
+  try{
+    // Un cambio suelto de supervisor que se esté guardando termina antes, para que no pise a este.
+    while([...guardados.values()].some(p=>p.fecha===fecha&&p.campo==='supervisor'))await new Promise(r=>setTimeout(r,100));
+    const {data,error}=await COM2.sb.from('supervision_jornadas').update({supervisor:persona})
+      .eq('fecha',fecha).eq('grupo',grupo).select('tarea_id');
+    if(error)throw error;
+    if(!data.length)throw new Error('No se asignó ninguna tarea.');
+    const carga=cargas.get(fecha);
+    if(carga)carga.cambio=true;
+    const ids=new Set(data.map(f=>f.tarea_id));
+    for(const t of days[fecha]||[])if(ids.has(t.id))t.supervisor=persona;
+    if(fecha===selectedDate)programarRender();
+    texto='Listo';clase='bien';
+    $('asignar-servicio').value='';
+  }catch(e){texto=mensajeError(e);clase='mal'}
+  asignando=false;
+  $('asignar-servicio').disabled=$('asignar-persona').disabled=false;
+  pintarAsignar();
+  notaAsignar(texto,clase);
+}
 function seleccionarDia(fecha){
+  abrirAsignar(false);
   for(const pendiente of guardados.values()){
     if(pendiente.fecha===selectedDate)enviarCampo(pendiente);
   }
@@ -823,6 +901,7 @@ $('fecha').onchange=()=>{if($('fecha').value)seleccionarDia($('fecha').value)};
   sinCarteles();
   if(!await init())return;
   initFilters();
+  initAsignar();
   $('contenido').hidden=false;
   render();
   COM2.carga.listo();
