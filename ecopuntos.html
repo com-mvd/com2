@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>COM 2</title><link rel="icon" href="assets/logo-ciemsa.png"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/barra.css?v=202611171930"><link rel="stylesheet" href="assets/carga.css"><style>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>COM 2</title><link rel="icon" href="assets/logo-ciemsa.png"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/barra.css?v=202611171930"><link rel="stylesheet" href="assets/carga.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"><style>
     :root{
       --bg:#F7F6F3; --card:#FFFFFF; --border:#E6E2DA;
       --text:#1A1714; --text2:#5F5A54; --text3:#9A948C;
@@ -133,7 +133,7 @@
 .filtros label.ancho{width:215px}
 .filtros strong{margin-left:auto;align-self:center;min-height:42px;display:flex;align-items:center}
 .filtros .btn{align-self:center;min-height:42px;padding-block:0}
-#descargar{margin-left:auto}
+#ver-ruta{margin-left:auto}
 .filtros h2{font-size:18px;align-self:center}
 #atrasada{margin:0 0 14px}
 .sin-jornada{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:260px;text-align:center}
@@ -151,6 +151,23 @@
 .filtros label{grid-template-columns:minmax(0,1fr)}
 @media(max-width:720px){.fx-cal{width:min(330px,calc(100vw - 16px))}}
 .tabla a{display:block;color:var(--text2);font-size:12px;margin-top:3px}
+.lugar{display:flex;align-items:center;gap:4px}
+.lugar>div{flex:1;min-width:0}
+.copiar{flex:none;border:0;background:none;border-radius:8px;padding:8px 6px;color:var(--text3);cursor:pointer}
+.copiar svg{display:block;width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.copiar:hover{color:var(--azul);background:color-mix(in srgb,var(--azul) 10%,transparent)}
+#dlg-ruta{width:min(1200px,calc(100vw - 32px));max-width:none}
+#dlg-ruta .dlg h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+#datos-ruta{font-size:14px;font-weight:600;color:var(--text2)}
+#mapa-ruta{height:min(68dvh,720px);border:1px solid var(--border);border-radius:11px;background:var(--bg);font:inherit;isolation:isolate}
+.parada{display:grid;place-items:center;border-radius:50%;background:var(--azul);color:var(--card);border:2px solid var(--card);box-shadow:0 1px 5px rgba(0,0,0,.4);font-size:12px;font-weight:700}
+.parada.hecha{background:#0f7a54}
+[data-theme="dark"] .parada.hecha{background:var(--verde)}
+#mapa-ruta .leaflet-tooltip{background:var(--card);color:var(--text);border-color:var(--border);border-radius:8px;font-size:13px;font-weight:600}
+#mapa-ruta .leaflet-tooltip::before{display:none}
+#mapa-ruta .leaflet-bar a{background:var(--card);color:var(--text);border-color:var(--border)}
+#mapa-ruta .leaflet-control-attribution{font-size:11px;background:color-mix(in srgb,var(--card) 75%,transparent);color:var(--text2)}
+#mapa-ruta .leaflet-control-attribution a{color:inherit}
 .reloj{display:flex;gap:3px;align-items:center}
 .reloj input{width:56px;text-align:center}
 .in[aria-invalid=true]{background:color-mix(in srgb,var(--rojo) 12%,var(--card))}
@@ -177,6 +194,8 @@ tr:not(.pendiente) .manija{display:none}
  .filtros label,.filtros label.ancho{width:auto;flex:1 1 130px;min-width:0}
  .filtros strong{flex:1 1 auto;margin-left:0}
  .card{padding:10px}
+ #con-jornada .filtros h2{flex:1 0 100%}
+ .copiar{order:-1;padding:11px 8px}
 }
 </style></head><body>
 <header class="barra"><a class="com2-marca com2-volver" href="./" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Volver</span></a><div class="barra-in"><div class="titulo"><h1>Ecopuntos</h1></div></div></header><div class="com2-carga" id="com2-carga"><div class="com2-rueda"></div><div class="com2-carga-t">Cargando información</div></div>
@@ -191,6 +210,7 @@ tr:not(.pendiente) .manija{display:none}
  </div>
  <div id="con-jornada" hidden>
   <div class="filtros"><h2 id="titulo-jornada"></h2>
+   <button class="btn sec" id="ver-ruta">Ver ruta</button>
    <button class="btn" id="descargar">+ Agregar descarga</button>
   </div>
   <p class="error" id="atrasada">Esta jornada quedó sin cerrar. Completala y cerrala para poder crear la de hoy.</p>
@@ -250,10 +270,16 @@ tr:not(.pendiente) .manija{display:none}
  <div class="acciones"><button class="btn sec borrar" type="button" id="borrar-gestion" data-libre>Eliminar</button><span class="esp"></span>
  <button class="btn sec" type="button" id="cancelar-gestion" data-libre>Cancelar</button><button class="btn">Guardar</button></div>
 </form></dialog>
+<dialog id="dlg-ruta"><div class="dlg">
+ <h2>Ruta <span id="datos-ruta"></span></h2>
+ <div id="mapa-ruta"></div>
+ <div class="error" id="error-ruta"></div>
+ <div class="acciones"><span class="esp"></span><button class="btn sec" type="button" id="cerrar-ruta">Cerrar</button></div>
+</div></dialog>
 <dialog id="dlg-ok"><form class="dlg confirma" method="dialog">
   <h2>Confirmar</h2><p id="ok-txt"></p>
   <div class="acciones"><span class="esp"></span><button class="btn sec" value="no">Cancelar</button><button class="btn" value="si" id="ok-si">Confirmar</button></div>
-</form></dialog><div id="toast" role="status" hidden></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="assets/comun.js?v=202611171900"></script><script src="assets/acceso.js"></script>
+</form></dialog><div id="toast" role="status" hidden></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script><script src="assets/comun.js?v=202611171900"></script><script src="assets/acceso.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 let toastTimer;
 function toast(m,error=false){const t=$('toast');t.textContent=m;t.className=error?'error':'';t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,6000)}
@@ -501,6 +527,16 @@ function celda(tr,v){
   td.textContent=v ?? '';
   return td;
 }
+// [lat, lng] que marca un enlace largo de Google Maps
+function puntoDe(v){
+  let t=v;
+  try{ t=decodeURIComponent(v) }catch{}
+  const n='(-?\\d+\\.\\d+)', p=[...t.matchAll(new RegExp('!3d'+n+'!4d'+n,'g'))].pop()
+    || t.match(new RegExp('/maps/(?:place|search)/'+n+',[\\s+]*'+n))
+    || t.match(new RegExp('[?&](?:q|query)='+n+',[\\s+]*'+n))
+    || t.match(new RegExp('/maps/place/[^/]+/@'+n+','+n));
+  return p?[+p[1],+p[2]]:null;
+}
 // Solo el enlace largo de Google Maps (el de la barra del navegador) y que marque un punto en Montevideo.
 // Devuelve el motivo si no sirve, o '' si está bien.
 function errorEnlace(v){
@@ -509,25 +545,51 @@ function errorEnlace(v){
   if(/^(maps\.app\.goo\.gl|goo\.gl|g\.co)$/.test(u.hostname)) return 'Ese es el enlace corto. Copiá el largo, el de la barra de arriba del navegador';
   if(u.protocol!=='https:' || !/^(www\.|maps\.)?google\.com(\.uy)?$/.test(u.hostname) || !/^\/maps(\/|$)/.test(u.pathname))
     return 'Enlace de ubicación: pegá un enlace de Google Maps';
-  let t=v;
-  try{ t=decodeURIComponent(v) }catch{}
-  const n='(-?\\d+\\.\\d+)', punto=[...t.matchAll(new RegExp('!3d'+n+'!4d'+n,'g'))].pop()
-    || t.match(new RegExp('/maps/(?:place|search)/'+n+',[\\s+]*'+n))
-    || t.match(new RegExp('[?&](?:q|query)='+n+',[\\s+]*'+n))
-    || t.match(new RegExp('/maps/place/[^/]+/@'+n+','+n));
+  const punto=puntoDe(v);
   if(!punto) return 'Ese enlace no marca un lugar. Tocá el punto en el mapa y copiá de nuevo el enlace';
-  const lat=+punto[1], lng=+punto[2];
+  const [lat,lng]=punto;
   return lat>-35 && lat<-34.65 && lng>-56.5 && lng<-55.95 ? '' : 'Ese enlace marca un lugar fuera de Montevideo';
 }
+// Sin enlace cargado, Maps busca la dirección escrita
+const ubicacion = p => p.enlace || (p.direccion?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.direccion+', Montevideo'):'');
 function identificar(td,p){
   const nombre=document.createElement('b'), enlace=document.createElement('a');
   nombre.textContent=p.lugar;
   enlace.textContent=p.direccion||'Ver ubicación';
-  // Sin enlace cargado, Maps busca la dirección escrita
-  enlace.href=p.enlace||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.direccion+', Montevideo');
+  enlace.href=ubicacion(p);
   enlace.target='_blank';
   enlace.rel='noopener';
   td.replaceChildren(nombre,...(p.direccion||p.enlace?[enlace]:[]));
+}
+// Nombre y enlace de Maps, listos para pasarle al camión
+function copiador(id){
+  const b=document.createElement('button');
+  b.type='button';
+  b.className='copiar';
+  b.title='Copiar lugar y ubicación';
+  b.setAttribute('aria-label',b.title);
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+  b.onclick=async()=>{
+    const p=lugares.get(id);
+    try{
+      await copiar([p.lugar,ubicacion(p)].filter(Boolean).join('\n'));
+      toast('Copiado: '+p.lugar);
+    }catch{ toast('No se pudo copiar',true) }
+  };
+  return b;
+}
+async function copiar(texto){
+  try{ await navigator.clipboard.writeText(texto) }
+  catch{
+    const t=document.createElement('textarea');
+    t.value=texto;
+    t.style.cssText='position:fixed;opacity:0';
+    document.body.append(t);
+    t.select();
+    const bien=document.execCommand('copy');
+    t.remove();
+    if(!bien) throw new Error('Portapapeles no disponible');
+  }
 }
 // De 0 al total, de a medio: 0 = no hacía falta vaciar; los medios, los que estaban llenos en parte
 const cuantos = (v,total) => String(v).replace('.',',')+' de '+total;
@@ -661,6 +723,11 @@ function crear(p){
   tr.dataset.id=p.id;
   for(let i=0;i<6;i++) tr.insertCell();
   tr.cells[0].append(manija(f));
+  const lugar=document.createElement('div');
+  lugar.className='lugar';
+  f.nombre=document.createElement('div');
+  lugar.append(f.nombre,copiador(p.id));
+  tr.cells[2].append(lugar);
   const reloj=document.createElement('div');
   reloj.className='reloj';
   tr.insertCell().append(reloj);
@@ -710,7 +777,7 @@ function pintar(f){
   const previo=ultimoVaciado(f.id);
   f.tr.classList.toggle('pendiente',!listo);
   c[1].textContent=p.municipio;
-  identificar(c[2],p);
+  identificar(f.nombre,p);
   c[3].textContent=previo?fechaLocal(previo.fecha)+' '+hora(previo):'—';
   c[4].textContent=p.horario;
   const total=g.total??p.cantidad;
@@ -842,7 +909,7 @@ function ordenar(ancla){
     ...[...filas.values()].map(f=>({tr:f.tr,p:lugares.get(f.id),h:hora(datos(f))||'99'})),
     ...[...filasDescarga].map(([id,tr])=>({tr,h:hora(descargas.get(id))}))
   ].sort((a,b)=>a.h.localeCompare(b.h) || !a.p-!b.p || (a.p?puesto.get(a.p.id)-puesto.get(b.p.id):0)).map(x=>x.tr);
-  if(trs.length===dia.rows.length && trs.every((tr,i)=>tr===dia.rows[i])) return;
+  if(trs.length===dia.rows.length && trs.every((tr,i)=>tr===dia.rows[i])) return dibujarRuta();
   const foco=trs.find(tr=>tr.contains(document.activeElement)), fija=foco||ancla;
   const antes=fija?.isConnected ? fija.getBoundingClientRect().top : null;
   if(foco){
@@ -851,7 +918,67 @@ function ordenar(ancla){
     dia.append(...trs.slice(k+1));
   }else dia.append(...trs);
   if(antes!==null) scrollBy({top:fija.getBoundingClientRect().top-antes,behavior:'instant'});
+  dibujarRuta();
 }
+// Mapa de la ruta: los lugares numerados como están en la tabla y unidos por las calles.
+// Con el mapa abierto, sigue los cambios que hagan los demás.
+let mapaRuta, fondoRuta, capaRuta, rutaVista='';
+const caminos=new Map();
+// Camino por las calles, del servidor público de OSRM. Si falla, queda la línea recta
+function porCalles(puntos){
+  const k=puntos.map(([lat,lng])=>lng.toFixed(5)+','+lat.toFixed(5)).join(';');
+  if(!caminos.has(k)) caminos.set(k,fetch('https://router.project-osrm.org/route/v1/driving/'+k+'?overview=full&geometries=geojson',{signal:AbortSignal.timeout(15000)})
+    .then(r=>r.json()).then(j=>{
+      if(j.code!=='Ok') throw new Error(j.code);
+      return {linea:j.routes[0].geometry.coordinates.map(([lng,lat])=>[lat,lng]),km:j.routes[0].distance/1000};
+    }).catch(()=>{ caminos.delete(k); return null; }));
+  return caminos.get(k);
+}
+async function dibujarRuta(encuadrar=false){
+  if(!$('dlg-ruta').open) return;
+  const paradas=[...dia.rows].filter(tr=>tr.dataset.id).map((tr,i)=>{
+    const p=lugares.get(tr.dataset.id);
+    return {n:i+1,p,hora:hora(datos(filas.get(p.id))),punto:puntoDe(p.enlace||'')};
+  });
+  const esta=JSON.stringify(paradas.map(x=>[x.p.id,x.p.lugar,x.hora,x.punto]));
+  if(esta===rutaVista && !encuadrar) return;
+  rutaVista=esta;
+  const con=paradas.filter(x=>x.punto), sin=paradas.filter(x=>!x.punto), puntos=con.map(x=>x.punto);
+  const cuenta=con.length+(con.length===1?' lugar':' lugares');
+  $('datos-ruta').textContent=cuenta;
+  $('error-ruta').textContent=sin.length?'Sin ubicación en el mapa: '+sin.map(x=>x.n+'. '+x.p.lugar).join(', '):'';
+  capaRuta.clearLayers();
+  for(const x of con){
+    const nota=document.createElement('span');
+    nota.textContent=x.n+'. '+x.p.lugar+(x.hora?' · '+x.hora:'');
+    L.marker(x.punto,{icon:L.divIcon({className:'parada'+(x.hora?' hecha':''),html:String(x.n),iconSize:[26,26]}),riseOnHover:true,zIndexOffset:-x.n*1000})
+      .bindTooltip(nota,{direction:'top',offset:[0,-12]}).addTo(capaRuta);
+  }
+  if(encuadrar && con.length) mapaRuta.fitBounds(puntos,{padding:[30,30],maxZoom:16});
+  if(con.length<2) return;
+  const trazo={color:getComputedStyle(document.documentElement).getPropertyValue('--azul').trim(),weight:4,opacity:.75,interactive:false};
+  const linea=L.polyline(puntos,{...trazo,dashArray:'6 8'}).addTo(capaRuta);
+  const camino=await porCalles(puntos);
+  if(!camino || rutaVista!==esta || !capaRuta.hasLayer(linea)) return;
+  linea.setLatLngs(camino.linea).setStyle({dashArray:null});
+  $('datos-ruta').textContent=cuenta+' · '+Math.round(camino.km)+' km';
+}
+$('ver-ruta').onclick=()=>{
+  if(!window.L) return toast('No se pudo cargar el mapa. Revisá la conexión y recargá la página',true);
+  $('dlg-ruta').showModal();
+  if(!mapaRuta){
+    mapaRuta=L.map('mapa-ruta',{zoomSnap:.5,maxZoom:19}).setView([-34.87,-56.17],12);
+    mapaRuta.attributionControl.setPrefix(false);
+    capaRuta=L.layerGroup().addTo(mapaRuta);
+  }
+  mapaRuta.invalidateSize();
+  // El mismo fondo que mapa-com.html
+  fondoRuta?.remove();
+  fondoRuta=L.tileLayer('https://{s}.basemaps.cartocdn.com/'+(document.documentElement.dataset.theme==='dark'?'dark_all':'light_all')+'/{z}/{x}/{y}@2x.png?key=cb1_4dpf_1_b2ca9299be611862d5d23c88',
+    {subdomains:'abcd',maxZoom:20,maxNativeZoom:17,tileSize:512,zoomOffset:-1,attribution:'© OpenStreetMap © CARTO'}).addTo(mapaRuta);
+  dibujarRuta(true);
+};
+$('cerrar-ruta').onclick=()=>$('dlg-ruta').close();
 function dibujarDescargas(){
   for(const [id,tr] of filasDescarga) if(descargas.get(id)?.fecha!==fecha){ tr.remove(); filasDescarga.delete(id); }
   for(const d of descargas.values()){
@@ -908,6 +1035,7 @@ function pintarJornada(){
   const nueva=abierta?.fecha??null;
   if(nueva===fecha) return;
   fecha=nueva;
+  $('dlg-ruta').close();
   for(const f of filas.values()) clearTimeout(f.timer);
   filas.clear();
   filasDescarga.clear();
