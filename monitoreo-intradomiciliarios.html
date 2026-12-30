@@ -754,8 +754,8 @@ async function entrar(e){
   }
 }
 $("ingreso").addEventListener("submit", entrar);
-// Solo supervisión con sesión de COM 2
-COM2.acceso().then(p => { if (p) { COM2.carga.listo(); $("ingreso").hidden = false; $("iu").focus(); } });
+// Operador y supervisión, con sesión de COM 2
+COM2.acceso({ roles: [...COM2.ROLES_SUPERVISION, 'operador'] }).then(p => { if (p) { COM2.carga.listo(); $("ingreso").hidden = false; $("iu").focus(); } });
 </script>
 </body>
 </html>
