@@ -182,14 +182,16 @@
     .btn.borrar{color:var(--rojo)}
     .btn.chico{font-size:13px;padding:7px 9px}
     .tabla-wrap{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
-    .tabla-plan{min-width:1110px}
+    .tabla-plan{min-width:1300px}
     .tabla-plan td{padding:5px;vertical-align:middle}
     .tabla-plan .in,.tabla-plan .sel{font-size:13px;min-height:34px;padding:6px 8px;border-radius:8px}
     .tabla-plan .sel{padding-right:28px}
     .tabla-plan .falta{border-color:var(--rojo);box-shadow:0 0 0 3px color-mix(in srgb,var(--rojo) 18%,transparent)}
     .n{width:36px;text-align:center;color:var(--text3);font-variant-numeric:tabular-nums}
     .acc{width:1%;white-space:nowrap}
-    .c-circ{min-width:100px}.c-emp{min-width:235px}.c-cont{min-width:100px}.c-est{min-width:200px}.c-tar{min-width:210px}
+    .c-circ{min-width:100px}.c-emp{min-width:235px}.c-cont{min-width:150px}.c-est{min-width:180px}.c-tar{min-width:190px}.c-obs{min-width:200px}
+    .tabla-plan .in[aria-invalid=true]{border-color:var(--rojo);background:color-mix(in srgb,var(--rojo) 12%,var(--card))}
+    .tabla-plan td.cont-mal{background:color-mix(in srgb,var(--rojo) 38%,transparent)}
     .dup{outline:2px solid var(--rojo);outline-offset:-2px}
     #ordenar{display:inline-flex;align-items:center;justify-content:center;gap:8px}
     #ordenar svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -256,7 +258,7 @@
     <section class="card">
       <div class="tabla-wrap">
         <table class="tabla tabla-plan">
-          <thead><tr><th>N.º</th><th>Circuito</th><th>Empresa</th><th>Contenedor</th><th>Estado</th><th>Tarea regular</th><th>Acciones</th></tr></thead>
+          <thead><tr><th>N.º</th><th>Circuito</th><th>Empresa</th><th>Contenedor</th><th>Estado</th><th>Tarea regular</th><th>Observaciones</th><th>Acciones</th></tr></thead>
           <tbody id="filas"></tbody>
         </table>
         <div class="vacio" id="vacio" hidden>Todavía no hay filas. Tocá “+ Agregar fila”.</div>
@@ -510,12 +512,56 @@ const filasPorTurno = { MATUTINO:[], VESPERTINO:[], NOCTURNO:[] };
 let historial = [];
 let turno = 'MATUTINO';
 let filas = filasPorTurno[turno];
-const CAMPOS = ['circuito','empresa','contenedor','estado','tarea'];
+const CAMPOS = ['circuito','empresa','contenedor','estado','tarea','observaciones'];
 const pendientes = new Map();
 const cambiosRemotos = new Map();
 let ocupado = false;
 
-const vacia = f => ![f.circuito, f.empresa, f.contenedor, f.estado].some(v => String(v ?? '').trim());
+const vacia = f => ![f.circuito, f.empresa, f.contenedor, f.estado, f.observaciones].some(v => String(v ?? '').trim());
+
+// Contenedores: números y tramos separados por comas ("25-55, 70-71, 80"). Devuelve la lista de [desde, hasta],
+// [] si está vacío y null si no es válido.
+function leerTramos(texto){
+  const v = String(texto ?? '').trim();
+  if (!v) return [];
+  const tramos = [];
+  for (const parte of v.split(',')) {
+    const m = /^\s*(\d{1,4})(?:\s*[-–—]\s*(\d{1,4}))?\s*$/.exec(parte);
+    if (!m) return null;
+    const desde = +m[1], hasta = m[2] === undefined ? desde : +m[2];
+    if (desde < 1 || hasta < desde) return null;
+    tramos.push([desde,hasta]);
+  }
+  return tramos;
+}
+const textoTramos = tramos => tramos.map(([a,b]) => a === b ? String(a) : a + '-' + b).join(', ');
+const seCruzan = (x,y) => x.some(([a,b]) => y.some(([c,d]) => a <= d && c <= b));
+
+// Con un contenedor mal escrito no se puede tocar otra cosa hasta corregirlo o borrarlo (como la hora en Ecopuntos)
+const CONT_MAX = 200;   // lo que se puede escribir; la base acepta 300 porque al guardar se agregan espacios
+const CONT_MAL = 'Contenedor inválido. Usá números o tramos separados por comas, por ejemplo 25-55, 70-71';
+let traba = null;
+function trabar(x){
+  traba = x;
+  x.setAttribute('aria-invalid','true');
+  x.closest('td')?.classList.add('cont-mal');
+  toast(CONT_MAL,true);
+}
+function destrabar(x){
+  if (traba === x) traba = null;
+  x.removeAttribute('aria-invalid');
+  x.closest('td')?.classList.remove('cont-mal');
+  if ($('toast').textContent === CONT_MAL) $('toast').hidden = true;
+}
+for (const tipo of ['pointerdown','click','focusin']) document.addEventListener(tipo, e => {
+  if (!traba) return;
+  const x = traba;
+  if (!x.isConnected || !x.offsetParent) return destrabar(x);
+  if (e.target === x || !$('contenido').contains(e.target)) return;
+  if (tipo !== 'focusin') { e.preventDefault(); e.stopImmediatePropagation(); }
+  if (tipo === 'click') toast(CONT_MAL,true);
+  x.focus();
+},true);
 
 async function leerTodo(consulta){
   const registros = [];
@@ -663,12 +709,22 @@ function celdaInput(f, campo, clase, lista, tipo='text'){
   if (lista) i.setAttribute('list', lista);
   if (campo === 'circuito') i.autocapitalize = 'characters';
   if (tipo === 'number') { i.min = 1; i.step = 1; i.inputMode = 'numeric'; }
+  if (campo === 'contenedor') i.maxLength = CONT_MAX;
+  if (campo === 'observaciones') i.maxLength = 500;
   i.addEventListener('input', () => {
-    cambiarCampo(f,campo,campo === 'circuito' ? i.value.toUpperCase().trim() : i.value);
+    if (campo === 'contenedor') {
+      const tramos = leerTramos(i.value);
+      if (!tramos) return;   // a medio escribir ("25-") o mal: no se guarda
+      if (traba === i) destrabar(i);
+      cambiarCampo(f,campo,textoTramos(tramos));
+    } else cambiarCampo(f,campo,campo === 'circuito' ? i.value.toUpperCase().trim() : i.value);
     if (i.value.trim()) i.classList.remove('falta');
     marcarRepetidos();
   });
-  i.addEventListener('blur', () => salirCampo(f,campo,i));
+  i.addEventListener('blur', () => {
+    if (campo === 'contenedor' && i.isConnected && !leerTramos(i.value)) return trabar(i);
+    salirCampo(f,campo,i);
+  });
   td.append(i); return td;
 }
 
@@ -693,9 +749,10 @@ function crearFila(f){
     tr.append(
       celdaInput(f, 'circuito', 'c-circ', 'lcirc'),
       celdaInput(f, 'empresa', 'c-emp', 'lemp'),
-      celdaInput(f, 'contenedor', 'c-cont', null, 'number'),
+      celdaInput(f, 'contenedor', 'c-cont'),
       celdaSelect(f, 'estado', 'c-est', ESTADOS, '—'),
-      celdaSelect(f, 'tarea', 'c-tar', TAREAS)
+      celdaSelect(f, 'tarea', 'c-tar', TAREAS),
+      celdaInput(f, 'observaciones', 'c-obs')
     );
     const a = tr.insertCell(); a.className = 'acc';
     const d = Object.assign(document.createElement('button'), { type:'button', className:'btn sec chico', textContent:'Duplicar', title:'Duplicar fila' });
@@ -727,7 +784,7 @@ function dibujar(){
     tr.cells[0].textContent = idx+1;
     for (const c of tr.querySelectorAll('[data-campo]')) {
       const campo = c.dataset.campo, valor = f[campo] ?? '';
-      if (c !== activo && !pendientes.has(claveCampo(f,campo)) && c.value !== valor) {
+      if (c !== activo && c !== traba && !pendientes.has(claveCampo(f,campo)) && c.value !== valor) {
         if (c.tagName === 'SELECT') opciones(c,campo === 'estado' ? ESTADOS : TAREAS,valor,campo === 'estado' ? '—' : undefined);
         else c.value = valor;
         if (valor) c.classList.remove('falta');
@@ -752,11 +809,15 @@ function dibujar(){
 
 function marcarRepetidos(){
   if ($('turnos').children.length) dibujarTabs();
-  // marcar repetidos (mismo circuito + contenedor)
-  const vistos = new Map();
-  filas.forEach((f, i) => { if (f.circuito && f.contenedor) { const k = `${f.circuito}|${f.contenedor}`; vistos.set(k, (vistos.get(k) || []).concat(i)); } });
-  const dups = new Set();
-  for (const idxs of vistos.values()) if (idxs.length > 1) idxs.forEach(i => dups.add(i));
+  // marcar repetidos (mismo circuito y algún contenedor en común, también dentro de un tramo)
+  const vistos = new Map(), dups = new Set();
+  filas.forEach((f, i) => {
+    const tramos = f.circuito ? leerTramos(f.contenedor) : null;
+    if (!tramos?.length) return;
+    const previos = vistos.get(f.circuito) || [];
+    for (const p of previos) if (seCruzan(p.tramos,tramos)) dups.add(p.i).add(i);
+    vistos.set(f.circuito,previos.concat({i,tramos}));
+  });
   [...$('filas').rows].forEach((tr, i) => tr.classList.toggle('dup', dups.has(i)));
 }
 
@@ -836,7 +897,8 @@ function configurarFinalizacion(yo){
     let incompletas = 0, primeraFalta;
     [...$('filas').rows].forEach((tr, idx) => {
       const campos = [...tr.querySelectorAll('input, select')];
-      const faltantes = vacia(filas[idx]) ? [] : campos.filter(c => !c.value.trim());
+      const faltantes = vacia(filas[idx]) ? [] : campos.filter(c => c.dataset.campo !== 'observaciones'
+        && (!c.value.trim() || (c.dataset.campo === 'contenedor' && !leerTramos(c.value))));
       campos.forEach(c => c.classList.toggle('falta', faltantes.includes(c)));
       if (faltantes.length) {
         incompletas++;
@@ -862,7 +924,10 @@ function configurarFinalizacion(yo){
   });
 }
 
-const aTSV = fs => fs.map(f => [f.circuito, f.empresa, f.contenedor, f.estado, f.tarea].join('\t')).join('\n');
+// Un tramo solo ("1-2") la planilla lo toma como fecha: al copiar va con apóstrofo y en el CSV como texto
+const esTramoSolo = v => /^\d+-\d+$/.test(v ?? '');
+const aTSV = fs => fs.map(f => [f.circuito, f.empresa, esTramoSolo(f.contenedor) ? "'" + f.contenedor : f.contenedor, f.estado, f.tarea,
+  f.observaciones ?? ''].join('\t')).join('\n');
 async function copiarTexto(txt){
   try { await navigator.clipboard.writeText(txt); }
   catch { const ta = document.createElement('textarea'); ta.value = txt; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
@@ -903,9 +968,9 @@ function dibujarHistorial(){
     bar.append(bCopiar);
     const tw = document.createElement('div'); tw.className = 'tabla-wrap';
     const t = document.createElement('table'); t.className = 'tabla';
-    t.innerHTML = '<thead><tr><th>Circuito</th><th>Empresa</th><th>Contenedor</th><th>Estado</th><th>Tarea regular</th></tr></thead>';
+    t.innerHTML = '<thead><tr><th>Circuito</th><th>Empresa</th><th>Contenedor</th><th>Estado</th><th>Tarea regular</th><th>Observaciones</th></tr></thead>';
     const tb = t.createTBody();
-    for (const f of visibles) { const r = tb.insertRow(); for (const v of [f.circuito, f.empresa, f.contenedor, f.estado, f.tarea]) r.insertCell().textContent = v; }
+    for (const f of visibles) { const r = tb.insertRow(); for (const v of [f.circuito, f.empresa, f.contenedor, f.estado, f.tarea, f.observaciones ?? '']) r.insertCell().textContent = v; }
     tw.append(t); cuerpo.append(bar, tw); d.append(sm, cuerpo); cont.append(d);
   }
 }
@@ -921,8 +986,9 @@ const csv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
 $('descargar').onclick = () => {
   const lista = historialFiltrado();
   if (!lista.length) { toast('No hay nada para descargar.', true); return; }
-  const rows = [['Fecha','Turno','Circuito','Empresa','Contenedor','Estado','Tarea regular']];
-  for (const { h, visibles } of lista) for (const f of visibles) rows.push([fechaBonita(h.fecha), h.turno, f.circuito, f.empresa, f.contenedor, f.estado, f.tarea]);
+  const rows = [['Fecha','Turno','Circuito','Empresa','Contenedor','Estado','Tarea regular','Observaciones']];
+  for (const { h, visibles } of lista) for (const f of visibles) rows.push([fechaBonita(h.fecha), h.turno, f.circuito, f.empresa,
+    esTramoSolo(f.contenedor) ? `="${f.contenedor}"` : f.contenedor, f.estado, f.tarea, f.observaciones ?? '']);
   const blob = new Blob(['\ufeff' + rows.map(r => r.map(csv).join(';')).join('\n')], { type:'text/csv;charset=utf-8' });
   const a = Object.assign(document.createElement('a'), { href:URL.createObjectURL(blob), download:`historial-zl-${hoy()}.csv` });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
