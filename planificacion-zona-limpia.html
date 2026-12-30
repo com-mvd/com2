@@ -485,9 +485,14 @@ F101 F102 F103 F104 F105 F106 F107 F108 F109 F110 F111 F112 F113 F114 F115
 G101 G103 G104 G105 G106 G107 G108 G109 G110 G111 G112 G113 G114 G115 G116`.split(/\s+/);
 
 const TURNOS = ['MATUTINO','VESPERTINO','NOCTURNO'];
-const EMPRESAS_BASE = ['BADEREY ZL 1','BADEREY ZL 2','CIEMSA 1 ZL','CIEMSA 2 ZL','CIEMSA 3 ZL','CIEMSA 4 ZL','CIEMSA 5 ZL',
-  'COM - FIDEICOMISO','DG 1 ZONA LIMPIA','DG 2 ZONA LIMPIA','DG 3 ZONA LIMPIA','DG 4 ZONA LIMPIA'];
-const EMPRESAS = EMPRESAS_BASE.flatMap(e => TURNOS.map(t => `${e} - ${t}`));
+// 30/12, a pedido: la misma lista de transportistas de Reclamos Coordinación (tabla reclamos_transportistas, sql/25)
+let EMPRESAS = [];
+async function leerEmpresas(){
+  try {
+    const registros = await leerTodo(() => COM2.sb.from('reclamos_transportistas').select('nombre').order('nombre'));
+    EMPRESAS = [...new Set(registros.map(r => r.nombre))].sort((a,b) => a.localeCompare(b,'es',{sensitivity:'base',numeric:true}));
+  } catch (e) { console.warn('Transportistas', e); toast('No se pudo leer la lista de empresas. Se puede escribir a mano.',true); }
+}
 
 const ESTADOS = ['En proceso','Completo','Incompleto','No asistio','Enviado','Planificado (No enviar)',
   'Cargar (envía Circuitos)','Listo para enviar','No realiza','Listo para cargar (no enviar)','Cargado'];
@@ -755,7 +760,7 @@ function marcarRepetidos(){
   [...$('filas').rows].forEach((tr, i) => tr.classList.toggle('dup', dups.has(i)));
 }
 
-function listaEmpresas(){ $('lemp').replaceChildren(...EMPRESAS.filter(e => e.endsWith(' - ' + turno)).map(c => new Option(c))); }
+function listaEmpresas(){ $('lemp').replaceChildren(...EMPRESAS.map(c => new Option(c))); }
 
 function llenarListas(){
   $('lcirc').replaceChildren(...CIRCUITOS.map(c => new Option(c)));
@@ -818,7 +823,7 @@ function dibujarTabs(){
   }
 }
 function cambiarTurno(){
-  listaEmpresas(); dibujarTabs(); dibujar();
+  dibujarTabs(); dibujar();
 }
 
 function configurarFinalizacion(yo){
@@ -969,7 +974,8 @@ async function iniciar(){
   try {
     const [registros,guardados] = await Promise.all([
       leerTodo(consultaFilas),
-      leerTodo(() => COM2.sb.from('zl_planificacion_historial').select('*').order('fecha',{ascending:false}).order('guardado',{ascending:false}).order('id'))
+      leerTodo(() => COM2.sb.from('zl_planificacion_historial').select('*').order('fecha',{ascending:false}).order('guardado',{ascending:false}).order('id')),
+      leerEmpresas()
     ]);
     for (const t of TURNOS) filasPorTurno[t].length = 0;
     for (const f of registros) filasPorTurno[f.turno].push(f);
